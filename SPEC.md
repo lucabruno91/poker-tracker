@@ -381,7 +381,7 @@ Funzioni pure in `src/stats/calendar.ts`, sulle sessioni filtrate (6.10):
 
 ## 7. Persistenza
 
-Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
+Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 3:
 
 | Tabella | Chiave | Contenuto |
 |---|---|---|
@@ -390,9 +390,10 @@ Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
 | `profiles` | `name` | etichetta e nota dell'utente, etichetta e nota di Claude |
 | `settings` | `key` | `heroName`, `theme` (tema: `auto`, `dark`, `light`), preferenze di visualizzazione |
 | `handNotes` | `handId` | segnalibri di studio (tag: «Da rivedere», «Errore», «Cooler», «Bluff», «Ben giocata») e nota libera di una mano; aggiunta nella versione 2 del database, senza migrazione dei dati esistenti |
+| `study` | `topicId` | stato di studio (`todo`, `studying`, `clear`) e nota di un argomento della teoria (sezione 15.4); aggiunta nella versione 3, senza migrazione |
 
 - **Import idempotente**: reimportare lo stesso file non cambia nulla (dedup per hand ID, sessioni ricalcolate).
-- **Backup**: esporta un JSON `{ version, exportedAt, hands, sessions, profiles, settings, handNotes }` (versione 2; i backup versione 1, senza `handNotes`, si importano ancora; nell'unione vince la nota più recente); l'import del backup sostituisce o unisce (chiedere all'utente).
+- **Backup**: esporta un JSON `{ version, exportedAt, hands, sessions, profiles, settings, handNotes, study }` (versione 3; i backup versione 1 e 2, senza `handNotes` o `study`, si importano ancora; nell'unione vince la nota più recente e, per lo stato di studio, quello attuale); l'import del backup sostituisce o unisce (chiedere all'utente).
 - Avviso nell'interfaccia: i dati restano solo in questo browser; fare il backup periodicamente.
 - Se lo spazio lo richiedesse in futuro, `raw` si può comprimere; non serve per ora (una mano occupa circa 1–2 KB).
 
@@ -437,7 +438,8 @@ Schermate:
 6. **Mano**: sotto il replayer, i tag di studio (pulsanti attiva/disattiva, salvati subito) e una nota libera. Nella lista Mani le mani annotate hanno un segno ✎ e c'è il filtro «Tag» (un tag preciso o «con un tag o una nota»).
    Replay grafico passo per passo (6.12) su un tavolo ovale con l'hero in basso. Si va avanti e indietro con ◀ ▶ o con le frecce della tastiera (Home/End per inizio e fine). «▶ Riproduci» fa avanzare da solo un passo alla volta: lenta 2 s, normale 1 s, veloce 0,5 s, con partenza lenta se il sistema chiede di ridurre il movimento. Si ferma all'ultimo passo, riparte dall'inizio se avviata alla fine, si avvia e ferma anche con la barra spaziatrice e si interrompe cambiando mano. Sotto, i giocatori con i risultati e il testo originale con le azioni evidenziate per strada, più il pulsante «Copia».
 7. **Preflop** — le tabelle preflop a 100bb del modulo della sezione 13 (`PreflopView`), all'indirizzo `#/preflop`. Non dipendono dalle mani importate.
-8. **Impostazioni** — nome dell'hero, tema, backup ed eliminazione dei dati.
+8. **Teoria** — le voci di teoria del modulo della sezione 15 (`TheoryView`), all'indirizzo `#/teoria`; `#/teoria/<id>` apre la voce `<id>` e ci scorre sopra.
+9. **Impostazioni** — nome dell'hero, tema, backup, import dei progressi di studio (15.4) ed eliminazione dei dati.
 
 Accessibilità: tutti i controlli raggiungibili da tastiera, `aria-label` sugli elementi solo icona, contrasto sufficiente su entrambi i temi.
 

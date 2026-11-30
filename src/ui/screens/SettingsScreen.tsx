@@ -3,6 +3,7 @@ import { clearAllData, exportBackup, parseBackup, restoreBackup, type RestoreMod
 import { applyClaudeLabels } from "../../db/profiles";
 import { HERO_KEY, setSetting, THEME_KEY } from "../../db/schema";
 import { applySeed, parseSeed } from "../../db/seed";
+import { applyStudyProgress, parseStudyProgress } from "../../db/study";
 import { recomputeAllSessions } from "../../db/sessionsStore";
 import { parseClaudeLabels } from "../../labels/claudeLabels";
 import { db, type AppData } from "../data";
@@ -34,6 +35,7 @@ export function SettingsScreen({ data }: { data: AppData }) {
       <BackupSection />
       <ClaudeLabelsSection />
       <SeedSection />
+      <StudySection />
       <DeleteSection />
     </>
   );
@@ -244,6 +246,51 @@ function SeedSection() {
   );
 }
 
+function StudySection() {
+  const [msg, setMsg] = useState<Msg>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const apply = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const { progress, errors } = parseStudyProgress(await file.text());
+      const r = await applyStudyProgress(db, progress);
+      const ignored = r.ignored.length ? ` Argomenti sconosciuti ignorati: ${r.ignored.join(", ")}.` : "";
+      const problems = errors.length ? ` Problemi: ${errors.join(" ")}` : "";
+      setMsg({
+        kind: errors.length ? "error" : "ok",
+        text: `Progressi importati per ${r.topics} argomenti.${ignored}${problems}`,
+      });
+    } catch (e) {
+      setMsg({ kind: "error", text: errorText(e) });
+    } finally {
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>Progressi di studio</h2>
+      <p className="small muted">
+        File JSON salvato dall'app di studio, con lo stato e le note di ogni argomento della teoria. Si unisce ai
+        progressi già presenti: per ogni argomento vale quello del file.
+      </p>
+      <button type="button" onClick={() => input.current?.click()}>
+        Importa progressi…
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="Scegli il file dei progressi di studio"
+        onChange={(e) => void apply(e.target.files?.[0])}
+      />
+      <Message msg={msg} />
+    </section>
+  );
+}
+
 function DeleteSection() {
   const [armed, setArmed] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
@@ -255,7 +302,7 @@ function DeleteSection() {
   return (
     <section className="card">
       <h2 style={{ marginTop: 0 }}>Elimina i dati</h2>
-      <p className="small muted">Cancella mani, sessioni, profili e impostazioni da questo browser.</p>
+      <p className="small muted">Cancella mani, sessioni, profili, impostazioni e progressi di studio da questo browser.</p>
       {armed ? (
         <div className="row">
           <span>Sei sicuro? L'operazione non si può annullare.</span>

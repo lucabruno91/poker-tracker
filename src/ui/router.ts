@@ -13,6 +13,8 @@ export type Route =
   /** `from`: query della lista Mani da cui si arriva (per mano precedente/successiva). */
   | { name: "hand"; id: string; from: string | null }
   | { name: "preflop" }
+  /** `id`: voce di teoria da aprire (ancora `entry-<id>`). */
+  | { name: "theory"; id: string | null }
   | { name: "settings" };
 
 export function parseRoute(hash: string): Route {
@@ -28,6 +30,7 @@ export function parseRoute(hash: string): Route {
     case "mani": return { name: "hands", query };
     case "mano": return arg ? { name: "hand", id: arg, from: new URLSearchParams(query).get("da") } : { name: "hands", query: "" };
     case "preflop": return { name: "preflop" };
+    case "teoria": return { name: "theory", id: arg || null };
     case "impostazioni": return { name: "settings" };
     case "": return { name: "summary", query };
     default: return { name: "summary", query: "" };
@@ -46,6 +49,7 @@ export const href = {
   hand: (id: string, from: string | null = null) =>
     `#/mano/${encodeURIComponent(id)}${from !== null ? `?${new URLSearchParams({ da: from }).toString()}` : ""}`,
   preflop: () => "#/preflop",
+  theory: (id: string | null = null) => `#/teoria${id ? `/${encodeURIComponent(id)}` : ""}`,
   settings: () => "#/impostazioni",
 };
 

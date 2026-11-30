@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const d of opened.splice(0)) await d.delete();
 });
 
-describe("migrazione v1 → v2", () => {
+describe("migrazione da v1", () => {
   it("apre un archivio v1 esistente senza toccare i dati e aggiunge handNotes", async () => {
     const name = `migr-${n++}`;
     const v1 = new Dexie(name);
@@ -33,10 +33,11 @@ describe("migrazione v1 → v2", () => {
     const v2 = new PokerDB(name);
     await v2.open();
     opened.push(v2);
-    expect(v2.verno).toBe(2);
+    expect(v2.verno).toBe(3);
     expect(await v2.profiles.get("VillainHU")).toEqual({ name: "VillainHU", label: "Fish" });
     expect((await v2.settings.get("heroName"))?.value).toBe("HeroPlayer");
     expect(await v2.handNotes.count()).toBe(0);
+    expect(await v2.study.count()).toBe(0);
   });
 });
 
@@ -54,12 +55,12 @@ describe("saveHandNote", () => {
 });
 
 describe("backup con le note", () => {
-  it("v2: andata e ritorno, e l'eliminazione cancella anche le note", async () => {
+  it("andata e ritorno, e l'eliminazione cancella anche le note", async () => {
     const db = await fresh();
     await importTexts(db, [{ name: "hu", text: readFixture("headsup.txt") }]);
     await saveHandNote(db, "262800000010", ["cooler"], "QQ contro AK");
     const json = JSON.stringify(await exportBackup(db));
-    expect(JSON.parse(json).version).toBe(2);
+    expect(JSON.parse(json).version).toBe(3);
     await clearAllData(db);
     expect(await db.handNotes.count()).toBe(0);
     await restoreBackup(db, parseBackup(json), "replace");
