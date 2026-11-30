@@ -53,7 +53,7 @@ describe("esportazione per Claude", () => {
   });
 
   it("riga statistiche con valori mancanti", () => {
-    expect(heroStatsLine(emptyCounters())).toBe("VPIP — · PFR — · 3-bet — (0 casi) · C-bet — · WTSD — · W$SD — · AF —");
+    expect(heroStatsLine(emptyCounters())).toBe("VPIP — · PFR — · 3-bet — (0 casi) · C-bet — · C-bet turn — · Fold c-bet — · Raise c-bet — · WTSD — · W$SD — · AF —");
   });
 });
 
