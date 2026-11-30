@@ -379,6 +379,26 @@ Funzioni pure in `src/stats/calendar.ts`, sulle sessioni filtrate (6.10):
 - **`byWeek`**: raggruppa i giorni per **settimana ISO 8601** (da lunedì a domenica; la settimana 1 è quella con il primo giovedì dell'anno), con anno ISO, lunedì e domenica, giorni giocati, mani, netto e **bb/100** (`100 × bb / mani`, nullo senza mani). A cavallo di capodanno l'anno ISO può differire da quello civile: il 31/12/2024 è nella 2025-W01, l'1/1/2027 nella 2026-W53.
 - Le date `YYYY-MM-DD` si trattano come giorni di calendario (aritmetica in UTC), così il fuso del browser non sposta i giorni.
 
+### 6.15 Deviazioni dal solver
+
+Funzioni pure in `src/stats/preflopDecisions.ts`, che usano le tabelle del modulo preflop (sezione 13) tramite `chartFor`, `catOfHand`, `freqOf`, `catLabel` e la classe della mano di `handClass` (6.8).
+
+**Spot riconosciuti** (`preflopSpots(hand, hero)`): solo quelli con una tabella da solver. Si guardano le azioni preflop (i blind non sono azioni) prima della decisione dell'hero:
+- **apertura** (tabella «Apertura» della posizione): prima dell'hero solo fold e l'hero non è il BB. Su un tavolo corto vale lo stesso, perché le posizioni mancanti sono quelle che avrebbero foldato (6.4);
+- **BB contro il limp del SB** (tabella `BB_LIMP`): prima dell'hero solo fold e il call del SB;
+- **contro un rilancio** (tabella `<hero>_<rilanciatore>`): prima dell'hero un solo rilancio e nessun call (niente limp né cold call), il rilanciatore è tra i `FACING_OPENERS` della posizione dell'hero. Conta la prima azione dell'hero;
+- **SB contro la 3-bet del BB** (tabella `SB_BB` di «Reazione a una 3-bet»): il SB apre con un rilancio, il BB rilancia e tocca di nuovo al SB. Conta la seconda azione del SB; la stessa mano ha anche lo spot di apertura.
+
+Esclusi: le tabelle che non vengono da un solver (le altre reazioni a una 3-bet, 4-bet, squeeze), la posizione `EP`, le mani senza le carte dell'hero, il BB che non deve agire. La dimensione dei rilanci non si controlla.
+
+**Decisione** (`preflopDecisions(hand, hero)`, una per spot): azione dell'hero (`raise`, `call`, `check`, `fold`; una puntata preflop vale come rilancio) e frequenza con cui la tabella la gioca con quella mano:
+- mano pura: 100% per l'azione della sua categoria (rilancio/3-bet/4-bet, call o limp, check, fold), 0% per le altre;
+- mano mista: `r` per il rilancio, `l` per il call o il limp, il resto (`100 − r − l`) per il fold, o per il check nella tabella del BB contro il limp.
+
+Esito: **in linea** se la frequenza è 100%, **deviazione** se è 0%, **mista** altrimenti. L'esito di una mano (`decisionOutcomeOfHand`) è il peggiore delle sue decisioni.
+
+**Riepilogo** (`summarizeDecisions(hands, hero)`): per tipo di spot e posizione dell'hero, decisioni, in linea, miste e deviazioni, nell'ordine apertura, BB contro limp, contro un rilancio, SB contro 3-bet, e da UTG a BB.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 3:
@@ -419,7 +439,8 @@ Schermate:
 2. **Riepilogo**:
    - sessioni, mani, risultato (bb ed €), bb/100;
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
-   - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati.
+   - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati;
+   - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`).
 3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Tre viste, con la scelta salvata in `settings` (chiave `sessionsView`): «Per tavolo», «Per serata» (6.3) e **«Calendario»** (6.14):
    - griglia del mese da lunedì a domenica, con i giorni giocati colorati per risultato in bb (verde vinto, rosso perso, neutro in pari), il risultato del giorno nella casella, oggi bordato e le frecce «‹ / ›» per cambiare mese; in testa i giorni giocati e il risultato del mese;
    - senza indicazioni si apre sul mese dell'ultima sessione filtrata;
@@ -431,13 +452,13 @@ Schermate:
 4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta. Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
-   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti).
+   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`.
    - Ordinamento: più recenti, piatto più grande (in bb), perdite o vincite maggiori.
    - Paginazione da 50.
    - I filtri restano nell'URL. Cliccando una riga si apre la mano e, da lì, «mano precedente / successiva» segue la stessa lista.
-6. **Mano**: sotto il replayer, i tag di studio (pulsanti attiva/disattiva, salvati subito) e una nota libera. Nella lista Mani le mani annotate hanno un segno ✎ e c'è il filtro «Tag» (un tag preciso o «con un tag o una nota»).
+6. **Mano**: sopra il replayer, per ogni decisione in uno spot da solver (6.15), una riga del tipo «Tabella (HJ, apertura): rilancia 48% · tu: fold → mista» con il link «Vedi la griglia», che apre la schermata Preflop su quello scenario e su quella mano. Sotto il replayer, i tag di studio (pulsanti attiva/disattiva, salvati subito) e una nota libera. Nella lista Mani le mani annotate hanno un segno ✎ e c'è il filtro «Tag» (un tag preciso o «con un tag o una nota»).
    Replay grafico passo per passo (6.12) su un tavolo ovale con l'hero in basso. Si va avanti e indietro con ◀ ▶ o con le frecce della tastiera (Home/End per inizio e fine). «▶ Riproduci» fa avanzare da solo un passo alla volta: lenta 2 s, normale 1 s, veloce 0,5 s, con partenza lenta se il sistema chiede di ridurre il movimento. Si ferma all'ultimo passo, riparte dall'inizio se avviata alla fine, si avvia e ferma anche con la barra spaziatrice e si interrompe cambiando mano. Sotto, i giocatori con i risultati e il testo originale con le azioni evidenziate per strada, più il pulsante «Copia».
-7. **Preflop** — le tabelle preflop a 100bb del modulo della sezione 13 (`PreflopView`), all'indirizzo `#/preflop`. Non dipendono dalle mani importate.
+7. **Preflop** — le tabelle preflop a 100bb del modulo della sezione 13 (`PreflopView`), all'indirizzo `#/preflop`. Non dipendono dalle mani importate. Modalità, scenario e mano ispezionata stanno nell'URL (`#/preflop?modo=apertura&scenario=HJ&mano=55`, vedi 13.3).
 8. **Teoria** — le voci di teoria del modulo della sezione 15 (`TheoryView`), all'indirizzo `#/teoria`; `#/teoria/<id>` apre la voce `<id>` e ci scorre sopra.
 9. **Impostazioni** — nome dell'hero, tema, backup, import dei progressi di studio (15.4) ed eliminazione dei dati.
 
@@ -592,7 +613,7 @@ type Mix = number | { r: number; l: number };         // % di rilancio, oppure r
 type MixTable = Record<string, Record<Hand, Mix>>;    // per scenario
 ```
 
-Le funzioni di `charts.ts` devono essere pure (nessun accesso a React o al DOM), così il tracker potrà usarle per confrontare le decisioni preflop dell'hero con le tabelle (funzione futura: «deviazioni dal solver»).
+Le funzioni di `charts.ts` devono essere pure (nessun accesso a React o al DOM), così il tracker le usa per confrontare le decisioni preflop dell'hero con le tabelle («deviazioni dal solver», 6.15).
 
 ### 13.3 Comportamento da conservare
 
@@ -601,6 +622,7 @@ Le funzioni di `charts.ts` devono essere pure (nessun accesso a React o al DOM),
 - Ispezione della mano: toccando una cella si vede l'azione della mano in tutti gli scenari della modalità.
 - Nota della fonte sotto ogni tabella da solver e percentuali pesate per le mani miste.
 - Lo scenario «BB (difesa)» generico è stato rimosso e non va reintrodotto.
+- Stato nell'URL (`src/preflop/url.ts`): `modo` (id della modalità), `scenario` (chiave di `scenarioKeys`), `mano` (una delle 169). Valori sconosciuti diventano quelli predefiniti (apertura del BTN, nessuna mano); lo stato predefinito ha l'indirizzo senza query. `PreflopView` riceve lo stato come proprietà e segnala ogni scelta; senza proprietà lo tiene al suo interno.
 
 ### 13.4 Valori di riferimento per i test
 
