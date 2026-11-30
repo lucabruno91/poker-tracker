@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   describeHandFilter, filterHands, handQuery, pageOf, parseCardsQuery, parseHandQuery,
-  type HandFilter, type HandKind, type HandResult, type HandSort,
+  type HandFilter, type HandKind, type HandResult, type HandSort, type PreflopFilter,
 } from "../../stats/handFilters";
+import { SPOT_KIND_LABEL, SPOT_KINDS, type SpotKind } from "../../stats/preflopDecisions";
 import { POSITION_ORDER } from "../../stats/byPosition";
 import { HAND_TAGS, type Hand, type HandTag, type Position } from "../../types";
 import { signClass } from "../components";
@@ -118,6 +119,25 @@ export function HandsScreen({ data, query }: { data: AppData; query: string }) {
             {(Object.keys(HAND_TAGS) as HandTag[]).map((t) => (
               <option key={t} value={t}>
                 {HAND_TAGS[t]}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="hf-preflop">Preflop</label>
+          <select id="hf-preflop" value={f.preflop ?? ""} onChange={(e) => update({ preflop: (e.target.value || undefined) as PreflopFilter | undefined })}>
+            <option value="">Tutte</option>
+            <option value="solver">Spot da solver</option>
+            <option value="deviation">Deviazioni</option>
+            <option value="mixed">Miste</option>
+            <option value="inline">In linea</option>
+          </select>
+
+          <label htmlFor="hf-spot">Spot</label>
+          <select id="hf-spot" value={f.spot ?? ""} onChange={(e) => update({ spot: (e.target.value || undefined) as SpotKind | undefined })}>
+            <option value="">Tutti</option>
+            {SPOT_KINDS.map((k) => (
+              <option key={k} value={k}>
+                {SPOT_KIND_LABEL[k]}
               </option>
             ))}
           </select>
