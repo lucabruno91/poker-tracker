@@ -20,7 +20,7 @@ export function emptyHeadToHead(): HeadToHead {
 }
 
 /** Giocatori che hanno messo soldi volontariamente preflop (VPIP, SPEC §6.5). */
-function vpipPlayers(hand: Hand): string[] {
+export function vpipPlayers(hand: Hand): string[] {
   return Object.entries(handStats(hand))
     .filter(([, c]) => c.vpip > 0)
     .map(([name]) => name);

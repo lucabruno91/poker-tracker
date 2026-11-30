@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  filterHands, handQuery, matchesCards, pageOf, parseCardsQuery, parseHandQuery, type HandFilter,
+  describeHandFilter, filterHands, handQuery, matchesCards, pageOf, parseCardsQuery, parseHandQuery, type HandFilter,
 } from "../src/stats/handFilters";
 import { href, parseRoute } from "../src/ui/router";
 import { handsOf } from "./helpers";
@@ -94,5 +94,30 @@ describe("router", () => {
     expect(parseRoute(link)).toEqual({ name: "hand", id: "262800000010", from: "pos=BB&tipo=allin" });
     expect(parseRoute(href.hand("262800000010"))).toEqual({ name: "hand", id: "262800000010", from: null });
     expect(parseRoute(href.hand("x", ""))).toEqual({ name: "hand", id: "x", from: "" });
+  });
+});
+
+describe("filtro «contro un avversario» (SPEC §6.13)", () => {
+  it("solo le mani in cui hero e avversario sono entrambi VPIP", () => {
+    // Come headToHead: una mano contro VillainHU, una contro ShortOne e Ab9//123 (la stessa).
+    expect(ids({ opponent: "VillainHU" })).toHaveLength(1);
+    expect(ids({ opponent: "ShortOne" })).toEqual(ids({ opponent: "Ab9//123" }));
+    expect(ids({ opponent: "ShortOne" })).toEqual(["02"]);
+    expect(ids({ opponent: "NessunoQui" })).toEqual([]);
+    expect(ids({ opponent: "HeroPlayer" })).toEqual([]);
+  });
+
+  it("si combina con gli altri filtri", () => {
+    expect(ids({ opponent: "ShortOne", result: "lost" })).toEqual([]);
+    expect(ids({ opponent: "ShortOne", result: "won" })).toEqual(["02"]);
+  });
+
+  it("URL e descrizione, anche con «/» nel nome", () => {
+    const f: HandFilter = { sort: "recent", opponent: "Ab9//123" };
+    const q = handQuery(f);
+    expect(q).toBe("contro=Ab9%2F%2F123");
+    expect(parseHandQuery(q)).toEqual(f);
+    expect(describeHandFilter(f)).toBe("contro Ab9//123");
+    expect(parseRoute(href.hands(q))).toEqual({ name: "hands", query: q });
   });
 });
