@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { preflopQuery } from "../preflop/url";
 import { handQuery, type PreflopFilter } from "../stats/handFilters";
 import {
+  decisionsByWeek,
   OUTCOME_LABEL,
   preflopDecisions,
   SPOT_KIND_LABEL,
@@ -11,6 +12,7 @@ import {
 } from "../stats/preflopDecisions";
 import type { Hand } from "../types";
 import { POSITION_GLOSSARY } from "./glossary";
+import { formatDate } from "./format";
 import { href } from "./router";
 import { Term } from "./Term";
 import { spotTheory } from "../theory/statLinks";
@@ -96,7 +98,47 @@ export function PreflopSolverTable({ hands, hero }: { hands: Hand[]; hero: strin
           </tr>
         </tfoot>
       </table>
+      <DecisionWeeks hands={hands} hero={hero} />
     </div>
+  );
+}
+
+/** Deviazioni e miste per settimana ISO, per vedere l'andamento (SPEC §6.15). Solo con almeno due settimane. */
+function DecisionWeeks({ hands, hero }: { hands: Hand[]; hero: string }) {
+  const weeks = useMemo(() => decisionsByWeek(hands, hero), [hands, hero]);
+  if (weeks.length < 2) return null;
+  return (
+    <>
+      <h3 style={{ marginTop: "1.25rem" }}>Per settimana</h3>
+      <table aria-label="Decisioni preflop per settimana">
+        <thead>
+          <tr>
+            <th>Settimana</th>
+            <th>Dal – al</th>
+            <th className="num">Decisioni</th>
+            <th className="num">Deviazioni</th>
+            <th className="num">Miste</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weeks.map((w) => (
+            <tr key={w.id}>
+              <td className="num">{w.id}</td>
+              <td>
+                {formatDate(w.start)} – {formatDate(w.end)}
+              </td>
+              <td className="num">{w.decisions}</td>
+              <td className="num">
+                {w.deviation} <span className="muted small">({share(w.deviation, w.decisions)})</span>
+              </td>
+              <td className="num">
+                {w.mixed} <span className="muted small">({share(w.mixed, w.decisions)})</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
