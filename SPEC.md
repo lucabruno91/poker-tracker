@@ -439,7 +439,7 @@ Schermate:
 2. **Riepilogo**:
    - sessioni, mani, risultato (bb ed €), bb/100;
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
-   - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati;
+   - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati e, sotto ciascuno, i link alle voci di teoria (15.7);
    - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`).
 3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Tre viste, con la scelta salvata in `settings` (chiave `sessionsView`): «Per tavolo», «Per serata» (6.3) e **«Calendario»** (6.14):
    - griglia del mese da lunedì a domenica, con i giorni giocati colorati per risultato in bb (verde vinto, rosso perso, neutro in pari), il risultato del giorno nella casella, oggi bordato e le frecce «‹ / ›» per cambiare mese; in testa i giorni giocati e il risultato del mese;
@@ -681,6 +681,7 @@ Il modulo teoria arriva da `reference/poker_cash_coach.jsx`, come il preflop. Co
 src/theory/
 ├─ data.ts              ← THEORY (voci) e MAP (macroaree, moduli, argomenti)
 ├─ links.ts             ← funzioni pure: collegamenti voce ↔ argomenti, stato complessivo, ricerca
+├─ statLinks.ts         ← collegamenti dal tracker alle voci (15.7)
 ├─ TheoryView.tsx
 ├─ TheoryView.module.css
 └─ theory.test.ts
@@ -739,3 +740,28 @@ La mappa di studio (vista per macroaree con lo stato di ogni argomento e le note
 - `setEntryStatus("p-bb-pol", "clear")` imposta «clear» su 4 argomenti; dopo, `overallStatus("p-bb-pol")` vale «clear».
 - Con un solo argomento su due in «studying», lo stato complessivo è «studying».
 - `comingSoon(MAP)` è vuoto, quindi la sezione «In preparazione» non viene mostrata.
+
+### 15.7 Collegamenti dal tracker
+
+`src/theory/statLinks.ts` collega le parti del tracker alle voci, aperte con `#/teoria/<id>`:
+
+| Da | Voci |
+|---|---|
+| VPIP, PFR | `p-open`, `hud-gen` |
+| 3-bet | `p-3bet-ip`, `p-bb-pol` |
+| Fold contro 3-bet | `p-react-3bet` |
+| C-bet al flop | `post-cb-ip`, `hud-cbet` |
+| WTSD, W$SD | `hud-wtsd` |
+| AF | `post-sizing` |
+| Spot: apertura (6.15) | `p-open`; dal SB anche `p-sbopen` |
+| Spot: contro un rilancio | dal BB `p-bb-rfi`, `p-bb-pol`; dal SB `p-3bet-sb`; dalle altre posizioni `p-3bet-ip` |
+| Spot: SB contro la 3-bet del BB | `p-sb-3bet` |
+| Spot: BB contro il limp del SB | nessuna voce dedicata |
+| Etichette degli avversari | voce Table Score: Regular forte `ts-regforte`, Regular medio `ts-regmedio`, Regular con leak `ts-regleak`, Roccia `ts-roccia`, Ibrido / bot `ts-bot`, Fish `ts-fish`, Balena `ts-balena` |
+
+Dove compaiono:
+- in «Le tue statistiche» (Riepilogo e dettaglio sessione), sotto un valore fuori riferimento: «Approfondisci: <titolo> · <titolo>»;
+- nel riquadro «Preflop contro il solver», colonna «Teoria», e nella riga della schermata Mano, dopo «Vedi la griglia»;
+- nel dettaglio avversario, sotto il nome: «Table Score: <titolo>» per l'etichetta mostrata.
+
+Un test verifica che ogni id usato esista in `THEORY` e che ogni statistica abbia almeno una voce.
