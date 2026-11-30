@@ -2,15 +2,14 @@ import { HAND_TAGS, type Hand, type HandNote } from "../types";
 import { hasNote } from "../db/handNotes";
 import { Bb, Cards } from "./components";
 import { formatDate, formatEuro } from "./format";
-import { POSITION_GLOSSARY } from "./glossary";
 import { href } from "./router";
-import { Term } from "./Term";
 
 export const PAGE_SIZE = 50;
 
 /**
  * Tabella di mani: riga cliccabile verso il replayer, link nella data per la
  * tastiera. `from` è la query della lista Mani (per mano precedente/successiva).
+ * Niente tooltip nelle righe: scorrendo veloce resterebbero aperti.
  */
 export function HandList({
   hands, hero, from = null, notes,
@@ -42,7 +41,7 @@ export function HandList({
                   <NoteMark note={notes?.get(h.id)} />
                 </td>
                 <td>{h.table}</td>
-                <td>{pos ? <Term tip={POSITION_GLOSSARY[pos]}>{pos}</Term> : "—"}</td>
+                <td>{pos ?? "—"}</td>
                 <td>
                   <Cards cards={h.heroName === hero ? h.heroCards : null} />
                 </td>
