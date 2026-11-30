@@ -357,6 +357,20 @@ Le carte degli avversari note dal riepilogo restano coperte fino allo showdown, 
 - a ogni passo, `Σ stack + Σ puntate + piatto + rake prelevato` = totale iniziale;
 - all'ultimo passo il piatto è 0, il rake è quello della mano e ogni stack = stack iniziale + netto.
 
+### 6.13 Risultato testa a testa
+
+Una mano è **giocata contro X** se l'hero e X sono entrambi VPIP (6.5): hanno messo soldi volontariamente nel piatto preflop. I blind da soli non bastano, un rilancio seguito da fold sì.
+
+Per ogni avversario X:
+- **mani**: le mani giocate contro X;
+- **risultato**: somma del netto dell'hero (6.2) in quelle mani, in bb sommati mano per mano;
+- **showdown**: quelle in cui hero e X sono entrambi nell'elenco `showdown` (6.1), con il loro risultato in bb;
+- **multiway**: quelle con più di due giocatori VPIP.
+
+Nei piatti multiway conta tutto il netto dell'hero, anche la parte vinta o persa contro altri giocatori: il risultato non è attribuibile solo a X, e l'interfaccia lo dice nel tooltip e sotto il riquadro. La stessa mano può contare per più avversari.
+
+Nella lista Avversari la colonna «Tuo risultato» è ordinabile dal migliore al peggiore; chi non ha mani contro l'hero mostra «—» e va in fondo.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
@@ -396,7 +410,7 @@ Schermate:
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati.
 3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Dettaglio sessione: statistiche dell'hero nella sessione, **le 10 mani con il piatto più grande in cui l'hero ha messo soldi** (posizione, carte, risultato), nota libera, selezione delle mani da esportare; sezione «Al tavolo» con gli avversari della sessione (mani e VPIP/PFR nella sessione, etichetta calcolata su tutte le mani, link al profilo), dal più presente.
-4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / ultima sessione; riga con nome, mani, VPIP/PFR, etichetta. Dettaglio: tutte le statistiche, sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
+4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta. Dettaglio: tutte le statistiche, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
    - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti).

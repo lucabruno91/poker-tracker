@@ -37,6 +37,7 @@ export const TERM_GLOSSARY = {
   spr: "SPR (Stack-to-Pot Ratio): stack effettivo diviso piatto, all'inizio della strada. Lo stack effettivo è il minore tra il tuo e il maggiore degli avversari ancora in mano. Basso = mano già impegnata.",
   equity: "Equity: la tua probabilità di vincere il piatto (pareggi a metà) contro le carte dell'avversario rimasto, mostrate allo showdown, con il board noto a quel punto. Calcolo esatto.",
   ev: "EV (Expected Value): +EV se l'equity è almeno pari alle pot odds, cioè chiamare guadagna in media; −EV se è inferiore. Considera solo il piatto attuale.",
+  headToHead: "Il tuo risultato nelle mani in cui tu e l'avversario avete messo soldi volontariamente nel piatto (VPIP). Nei piatti con più giocatori conta tutto il tuo risultato della mano, che non dipende solo da lui.",
   suited: "s = suited (stesso seme), o = offsuit (semi diversi); due ranghi uguali sono una coppia. Esempio: AKs, AKo, QQ.",
 } as const;
 
