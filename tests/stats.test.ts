@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { handStats } from "../src/stats/handStats";
 import { displayStats, emptyCounters, sumCounters } from "../src/stats/aggregate";
-import { autoLabel, effectiveLabel } from "../src/labels/autoLabel";
+import { autoLabel, autoLabelReason, effectiveLabel } from "../src/labels/autoLabel";
 import { oneHand } from "./helpers";
 
 describe("handStats — mano d'esempio", () => {
@@ -84,5 +84,25 @@ describe("autoLabel", () => {
     expect(effectiveLabel({ name: "x", claudeLabel: "Fish" }, stats)).toMatchObject({ label: "Fish", source: "claude" });
     expect(effectiveLabel(undefined, stats)).toMatchObject({ label: "Balena", source: "auto", smallSample: false });
     expect(effectiveLabel(undefined, c(10, 10, 0))).toMatchObject({ label: null, toObserve: true, smallSample: true });
+  });
+
+  it("segnala l'etichetta automatica diversa da quella tua o di Claude", () => {
+    const fish = c(100, 40, 20); // VPIP 40%, PFR 20%
+    expect(effectiveLabel({ name: "x", label: "Roccia" }, fish)).toMatchObject({ label: "Roccia", source: "user", autoDiffers: "Fish" });
+    expect(effectiveLabel({ name: "x", claudeLabel: "Regular medio" }, fish)).toMatchObject({ source: "claude", autoDiffers: "Fish" });
+    // uguali: nessun segnale
+    expect(effectiveLabel({ name: "x", label: "Fish" }, fish).autoDiffers).toBeNull();
+    // automatica nulla (statistiche nella norma o poche mani): nessun segnale
+    expect(effectiveLabel({ name: "x", label: "Roccia" }, c(100, 25, 20)).autoDiffers).toBeNull();
+    expect(effectiveLabel({ name: "x", label: "Roccia" }, c(10, 9, 0)).autoDiffers).toBeNull();
+    // l'etichetta mostrata è già l'automatica
+    expect(effectiveLabel(undefined, fish)).toMatchObject({ label: "Fish", source: "auto", autoDiffers: null });
+  });
+
+  it("motivo dell'etichetta automatica", () => {
+    expect(autoLabelReason(c(100, 40, 20))).toBe("VPIP 40%, PFR 20% su 100 mani: VPIP almeno 35% e almeno 10 punti sopra il PFR.");
+    expect(autoLabelReason(c(80, 48, 4))).toBe("VPIP 60%, PFR 5% su 80 mani: VPIP almeno 55%.");
+    expect(autoLabelReason(c(200, 24, 20))).toBe("VPIP 12%, PFR 10% su 200 mani: VPIP al massimo 15%.");
+    expect(autoLabelReason(c(100, 25, 20))).toBeNull();
   });
 });

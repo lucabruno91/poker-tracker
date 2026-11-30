@@ -46,6 +46,21 @@ export function LabelBadge({ info }: { info: EffectiveLabel }) {
   );
 }
 
+/**
+ * «auto: Fish» quando le statistiche danno un'etichetta automatica diversa da
+ * quella tua o di Claude (SPEC §6.6). Il tooltip spiega il motivo.
+ */
+export function AutoLabelHint({ info }: { info: EffectiveLabel }) {
+  if (!info.autoDiffers) return null;
+  const whose = info.source === "user" ? "la tua" : "quella di Claude";
+  const tip = `Le statistiche dicono ${info.autoDiffers}: ${info.autoReason ?? ""} L'etichetta mostrata è ${whose}.`;
+  return (
+    <span className="label-auto small">
+      <Term tip={tip}>auto: {info.autoDiffers}</Term>
+    </span>
+  );
+}
+
 export function Kpi({ label, value, cls = "" }: { label: ReactNode; value: string | number; cls?: string }) {
   return (
     <div className="kpi">

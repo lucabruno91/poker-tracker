@@ -282,6 +282,8 @@ Sotto le 45 mani l'etichetta mostra un indicatore di campione piccolo.
 
 Precedenza: etichetta dell'utente > etichetta di Claude > etichetta automatica.
 
+L'etichetta automatica si ricalcola dalle mani in archivio, quindi cambia da sola dopo un import; quelle dell'utente e di Claude restano finché non si cambiano. Quando l'etichetta mostrata è dell'utente o di Claude e l'automatica è diversa (e non nulla), `effectiveLabel` la restituisce in `autoDiffers`, con il motivo in `autoReason` (per esempio «VPIP 40%, PFR 20% su 100 mani: VPIP almeno 35% e almeno 10 punti sopra il PFR.»). Un'automatica nulla non contraddice un'etichetta: nessun segnale.
+
 ### 6.7 Statistiche per posizione
 
 Vale per qualsiasi giocatore, hero o avversario. Per ogni mano del giocatore si prende la sua posizione (6.4) e si sommano i contatori della mano (6.5) nella riga di quella posizione. Il risultato in bb si somma mano per mano (`net / bb` di ciascuna mano): `net` è noto per tutti i giocatori, anche quando le loro carte non lo sono. Colonne: mani, VPIP, PFR, 3-bet, risultato in bb e bb/100, tutte calcolabili senza le carte del giocatore. Ordine delle righe: UTG, HJ, CO, BTN, SB, BB; le posizioni senza mani non compaiono. La somma delle righe è uguale ai totali del giocatore.
@@ -449,7 +451,7 @@ Schermate:
    - mese e giorno stanno nell'URL (`#/sessioni?mese=2026-11&giorno=2026-11-24`): aprendo una sessione e tornando indietro la vista si ricostruisce.
 
    Dettaglio sessione: statistiche dell'hero nella sessione, **le 10 mani con il piatto più grande in cui l'hero ha messo soldi** (posizione, carte, risultato), nota libera, selezione delle mani da esportare; sezione «Al tavolo» con gli avversari della sessione (mani e VPIP/PFR nella sessione, etichetta calcolata su tutte le mani, link al profilo), dal più presente.
-4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta. Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
+4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta, con «auto: <etichetta>» quando l'automatica è diversa (6.6; il tooltip ne spiega il motivo). Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
    - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`.
@@ -762,6 +764,6 @@ La mappa di studio (vista per macroaree con lo stato di ogni argomento e le note
 Dove compaiono:
 - in «Le tue statistiche» (Riepilogo e dettaglio sessione), sotto un valore fuori riferimento: «Approfondisci: <titolo> · <titolo>»;
 - nel riquadro «Preflop contro il solver», colonna «Teoria», e nella riga della schermata Mano, dopo «Vedi la griglia»;
-- nel dettaglio avversario, sotto il nome: «Table Score: <titolo>» per l'etichetta mostrata.
+- nel dettaglio avversario, sotto il nome: «Table Score: <titolo>» per l'etichetta mostrata e, se l'automatica è diversa (6.6), «auto: <etichetta>» con il link alla sua voce.
 
 Un test verifica che ogni id usato esista in `THEORY` e che ogni statistica abbia almeno una voce.
