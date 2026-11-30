@@ -4,7 +4,8 @@ export type Route =
   /** `query`: selezione del grafico (`sel`, `f`), vedi `selectionUrl.ts`. */
   | { name: "summary"; query: string }
   | { name: "import" }
-  | { name: "sessions" }
+  /** `query`: mese e giorno del calendario (`mese`, `giorno`). */
+  | { name: "sessions"; query: string }
   | { name: "session"; id: string }
   | { name: "opponents" }
   | { name: "opponent"; player: string }
@@ -21,7 +22,7 @@ export function parseRoute(hash: string): Route {
   const [head, arg] = path.split("/").map(decodeURIComponent);
   switch (head) {
     case "import": return { name: "import" };
-    case "sessioni": return arg ? { name: "session", id: arg } : { name: "sessions" };
+    case "sessioni": return arg ? { name: "session", id: arg } : { name: "sessions", query };
     case "avversari": return arg ? { name: "opponent", player: arg } : { name: "opponents" };
     case "mani": return { name: "hands", query };
     case "mano": return arg ? { name: "hand", id: arg, from: new URLSearchParams(query).get("da") } : { name: "hands", query: "" };
@@ -35,7 +36,7 @@ export function parseRoute(hash: string): Route {
 export const href = {
   summary: () => "#/",
   import: () => "#/import",
-  sessions: () => "#/sessioni",
+  sessions: (query = "") => `#/sessioni${query ? `?${query}` : ""}`,
   session: (id: string) => `#/sessioni/${encodeURIComponent(id)}`,
   opponents: () => "#/avversari",
   opponent: (name: string) => `#/avversari/${encodeURIComponent(name)}`,

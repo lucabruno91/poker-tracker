@@ -371,6 +371,13 @@ Nei piatti multiway conta tutto il netto dell'hero, anche la parte vinta o persa
 
 Nella lista Avversari la colonna «Tuo risultato» è ordinabile dal migliore al peggiore; chi non ha mani contro l'hero mostra «—» e va in fondo.
 
+### 6.14 Calendario e settimane
+
+Funzioni pure in `src/stats/calendar.ts`, sulle sessioni filtrate (6.10):
+- **`byDay`**: un giorno per ogni data di sessione (`Session.date`, ora locale del sito, quindi una serata oltre la mezzanotte cade su due giorni), con sessioni, mani dell'hero, netto in euro e in bb (somma delle sessioni, ognuna con il suo bb).
+- **`byWeek`**: raggruppa i giorni per **settimana ISO 8601** (da lunedì a domenica; la settimana 1 è quella con il primo giovedì dell'anno), con anno ISO, lunedì e domenica, giorni giocati, mani, netto e **bb/100** (`100 × bb / mani`, nullo senza mani). A cavallo di capodanno l'anno ISO può differire da quello civile: il 31/12/2024 è nella 2025-W01, l'1/1/2027 nella 2026-W53.
+- Le date `YYYY-MM-DD` si trattano come giorni di calendario (aritmetica in UTC), così il fuso del browser non sposta i giorni.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
@@ -409,7 +416,14 @@ Schermate:
    - sessioni, mani, risultato (bb ed €), bb/100;
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati.
-3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Dettaglio sessione: statistiche dell'hero nella sessione, **le 10 mani con il piatto più grande in cui l'hero ha messo soldi** (posizione, carte, risultato), nota libera, selezione delle mani da esportare; sezione «Al tavolo» con gli avversari della sessione (mani e VPIP/PFR nella sessione, etichetta calcolata su tutte le mani, link al profilo), dal più presente.
+3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Tre viste, con la scelta salvata in `settings` (chiave `sessionsView`): «Per tavolo», «Per serata» (6.3) e **«Calendario»** (6.14):
+   - griglia del mese da lunedì a domenica, con i giorni giocati colorati per risultato in bb (verde vinto, rosso perso, neutro in pari), il risultato del giorno nella casella, oggi bordato e le frecce «‹ / ›» per cambiare mese; in testa i giorni giocati e il risultato del mese;
+   - senza indicazioni si apre sul mese dell'ultima sessione filtrata;
+   - un clic su un giorno giocato lo seleziona e mostra le sue sessioni sotto la griglia; un secondo clic, «Togli il giorno» o il cambio di mese tolgono la selezione;
+   - tabella «Per settimana» dalla più recente: settimana ISO, dal–al, giorni, mani, risultato in bb ed euro, bb/100; la settimana del giorno selezionato è evidenziata;
+   - mese e giorno stanno nell'URL (`#/sessioni?mese=2026-11&giorno=2026-11-24`): aprendo una sessione e tornando indietro la vista si ricostruisce.
+
+   Dettaglio sessione: statistiche dell'hero nella sessione, **le 10 mani con il piatto più grande in cui l'hero ha messo soldi** (posizione, carte, risultato), nota libera, selezione delle mani da esportare; sezione «Al tavolo» con gli avversari della sessione (mani e VPIP/PFR nella sessione, etichetta calcolata su tutte le mani, link al profilo), dal più presente.
 4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta. Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
