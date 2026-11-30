@@ -8,13 +8,18 @@ let nextId = 1;
  * Mano sintetica: `seats` assegna le posizioni (l'hero è "Hero"), `pre` sono le
  * azioni preflop in ordine (i blind non sono azioni, SPEC §6.5).
  */
-export function mk(seats: Record<string, Position>, pre: [string, ActionKind][], heroCards: string | null = "Ah Kd"): Hand {
+export function mk(
+  seats: Record<string, Position>,
+  pre: [string, ActionKind][],
+  heroCards: string | null = "Ah Kd",
+  playedAt = "2026-11-30T20:00:00",
+): Hand {
   const names = Object.keys(seats);
   return {
     id: String(nextId++),
     table: "Test",
     maxSeats: 6,
-    playedAt: "2026-11-30T20:00:00",
+    playedAt,
     sb: 1,
     bb: 2,
     buttonSeat: 1,

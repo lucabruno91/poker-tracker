@@ -5,6 +5,7 @@ import { parseHand } from "../src/parser/parseHand";
 import { splitHands } from "../src/parser/splitHands";
 import {
   decisionOutcomeOfHand,
+  decisionsByWeek,
   preflopDecisions,
   preflopSpots,
   summarizeDecisions,
@@ -259,6 +260,13 @@ describe.skipIf(!enabled)("deviazioni dal solver sulle mani reali", () => {
     expect(total).toBe(decisions.length);
     for (const r of rows) expect(r.inline + r.mixed + r.deviation).toBe(r.hands);
   });
+
+  it("le settimane sommano al totale delle decisioni", () => {
+    const weeks = decisionsByWeek(hands, hero);
+    expect(weeks.reduce((a, w) => a + w.decisions, 0)).toBe(decisions.length);
+    expect(weeks.reduce((a, w) => a + w.deviation, 0)).toBe(decisions.filter((d) => d.outcome === "deviation").length);
+    expect(weeks.map((w) => w.id)).toEqual([...weeks.map((w) => w.id)].sort());
+  });
 });
 
 describe("filtro della lista Mani", () => {
@@ -288,5 +296,36 @@ describe("filtro della lista Mani", () => {
     expect(describeHandFilter(f)).toBe("BB, deviazioni preflop, spot contro un rilancio");
     expect(handQuery({ sort: "recent", preflop: "solver" })).toBe("preflop=solver");
     expect(handQuery({ sort: "recent", preflop: "inline", spot: "react3" })).toBe("preflop=in-linea&spot=3bet");
+  });
+});
+
+describe("decisionsByWeek", () => {
+  const at = (cards: string, playedAt: string) => mk(table("HJ"), [["U", "fold"], [HERO, "raise"]], cards, playedAt);
+
+  it("settimane ISO dal lunedì, dalla più vecchia", () => {
+    const hands = [
+      at("Kh 4h", "2026-11-23T21:00:00"), // lunedì W48: in linea
+      at("9s 8s", "2026-11-29T23:30:00"), // domenica W48: deviazione
+      at("5c 5d", "2026-11-30T00:10:00"), // lunedì W49: mista
+      at("9s 8s", "2026-12-01T20:00:00"), // W49: deviazione
+      at("Kh 4h", "2026-11-10T20:00:00"), // W46
+    ];
+    const rows = decisionsByWeek(hands, HERO).map((w) => [w.id, w.start, w.end, w.decisions, w.inline, w.mixed, w.deviation]);
+    expect(rows).toEqual([
+      ["2026-W46", "2026-11-09", "2026-11-15", 1, 1, 0, 0],
+      ["2026-W48", "2026-11-23", "2026-11-29", 2, 1, 0, 1],
+      ["2026-W49", "2026-11-30", "2026-12-06", 2, 0, 1, 1],
+    ]);
+  });
+
+  it("cambio d'anno ISO: il 31/12/2024 è nella 2025-W01", () => {
+    const rows = decisionsByWeek([at("Kh 4h", "2024-12-31T20:00:00"), at("Kh 4h", "2025-01-02T20:00:00")], HERO);
+    expect(rows.map((w) => [w.id, w.start, w.decisions])).toEqual([["2025-W01", "2024-12-30", 2]]);
+  });
+
+  it("conta ogni decisione: la mano del SB con apertura e 3-bet vale due", () => {
+    const h = mk(table("SB"), [["U", "fold"], ["H", "fold"], ["C", "fold"], ["B", "fold"], [HERO, "raise"], ["G", "raise"], [HERO, "fold"]], "Th Td");
+    expect(decisionsByWeek([h], HERO).map((w) => [w.decisions, w.mixed, w.deviation])).toEqual([[2, 1, 1]]);
+    expect(decisionsByWeek([mk(SIX, [["U", "raise"]])], HERO)).toEqual([]);
   });
 });

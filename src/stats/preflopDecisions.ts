@@ -6,6 +6,9 @@ import { catLabel, catOfHand, chartFor, freqOf, type CatId, type Chart, type Mod
 import { FACING_OPENERS } from "../preflop/data";
 import type { Action, Hand, Position } from "../types";
 import { handClass } from "./startingHands";
+import { isoWeek, weekday } from "./calendar";
+import { addDays } from "./filters";
+import { sessionDate } from "./sessions";
 
 /** Spot con una tabella da solver. */
 export type SpotKind = "open" | "limp" | "facing" | "react3";
@@ -201,3 +204,40 @@ export function summarizeDecisions(hands: Iterable<Hand>, hero: string): Decisio
 }
 
 export const OUTCOME_LABEL: Record<DecisionOutcome, string> = { inline: "in linea", mixed: "mista", deviation: "deviazione" };
+
+export interface DecisionWeek {
+  /** Settimana ISO, "2026-W48" (SPEC §6.14). */
+  id: string;
+  /** Lunedì e domenica. */
+  start: string;
+  end: string;
+  decisions: number;
+  inline: number;
+  mixed: number;
+  deviation: number;
+}
+
+/**
+ * Decisioni per settimana ISO, dalla più vecchia. La data è quella della mano
+ * (ora locale del sito), come per le sessioni e il calendario.
+ */
+export function decisionsByWeek(hands: Iterable<Hand>, hero: string): DecisionWeek[] {
+  const weeks = new Map<string, DecisionWeek>();
+  for (const hand of hands) {
+    const decisions = preflopDecisions(hand, hero);
+    if (decisions.length === 0) continue;
+    const date = sessionDate(hand);
+    const { id } = isoWeek(date);
+    let w = weeks.get(id);
+    if (!w) {
+      const start = addDays(date, -weekday(date));
+      w = { id, start, end: addDays(start, 6), decisions: 0, inline: 0, mixed: 0, deviation: 0 };
+      weeks.set(id, w);
+    }
+    for (const d of decisions) {
+      w.decisions++;
+      w[d.outcome]++;
+    }
+  }
+  return [...weeks.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
