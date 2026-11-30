@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { classifyAllIn, expectedNet, type AllInSpot } from "../stats/allInEv";
-import type { EquityMessage } from "../stats/allIn.worker";
+import type { EquityJob, EquityMessage } from "../stats/allIn.worker";
 import type { Hand } from "../types";
 
 /** Equity già calcolate, per hand ID: valgono per tutta la visita della pagina. */
@@ -43,12 +43,15 @@ export function useAllInEv(hands: Hand[], hero: string | null): AllInEvState {
     if (missing.length === 0) return;
     const worker = new Worker(new URL("../stats/allIn.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = (event: MessageEvent<EquityMessage>) => {
-      cache.set(event.data.handId, event.data.equity);
+      cache.set(event.data.id, event.data.equity);
       setTick((t) => t + 1);
     };
     // Prima gli spot veloci (turn e flop), poi i preflop.
     const order = { RIVER: 0, TURN: 1, FLOP: 2, PRE: 3 } as const;
-    worker.postMessage([...missing].sort((a, b) => order[a.street] - order[b.street]));
+    const jobs: EquityJob[] = [...missing]
+      .sort((a, b) => order[a.street] - order[b.street])
+      .map((s) => ({ id: s.handId, heroCards: s.heroCards, opponentCards: s.opponentCards, board: s.board }));
+    worker.postMessage(jobs);
     return () => worker.terminate();
   }, [spots]);
 

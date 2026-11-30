@@ -1,10 +1,64 @@
-import { useEffect, useMemo, useState } from "react";
-import { buildReplay, type SeatState } from "../stats/replay";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { buildReplay, callEv, type HeroDecision, type SeatState } from "../stats/replay";
 import type { Hand } from "../types";
 import { Cards } from "./components";
-import { formatEuro } from "./format";
-import { POSITION_GLOSSARY } from "./glossary";
+import { formatDecimal, formatEuro } from "./format";
+import { POSITION_GLOSSARY, TERM_GLOSSARY } from "./glossary";
 import { Term } from "./Term";
+import { useReplayEquity } from "./useReplayEquity";
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** Riga sotto la descrizione del passo: da chiamare, pot odds, equity e SPR dell'hero. */
+function DecisionLine({ d, equity }: { d: HeroDecision; equity: number | undefined }) {
+  const parts: ReactNode[] = [];
+  if (d.potOdds !== null) {
+    parts.push(
+      <>
+        <Term tip={TERM_GLOSSARY.toCall}>Da chiamare</Term> <span className="num">{formatEuro(d.toCall)}</span>
+      </>,
+      <>
+        <Term tip={TERM_GLOSSARY.potOdds}>pot odds</Term> <span className="num">{pct(d.potOdds)}</span>
+      </>,
+    );
+  }
+  if (d.equitySpot) {
+    const ev = equity === undefined ? null : callEv(equity, d.potOdds);
+    parts.push(
+      <>
+        <Term tip={TERM_GLOSSARY.equity}>equity</Term>{" "}
+        {equity === undefined ? (
+          <span className="muted">in calcolo…</span>
+        ) : (
+          <span className="num">{pct(equity)}</span>
+        )}
+        {ev && (
+          <>
+            {" "}(<Term tip={TERM_GLOSSARY.ev}><span className={ev === "+EV" ? "pos" : "neg"}>{ev}</span></Term>)
+          </>
+        )}
+      </>,
+    );
+  }
+  if (d.spr !== undefined) {
+    parts.push(
+      <>
+        <Term tip={TERM_GLOSSARY.spr}>SPR</Term> <span className="num">{formatDecimal(d.spr, 1)}</span>
+      </>,
+    );
+  }
+  if (parts.length === 0) return null;
+  return (
+    <div className="rp-odds small" data-testid="rp-odds">
+      {parts.map((p, k) => (
+        <span key={k}>
+          {k > 0 && " · "}
+          {p}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /** Posizione di un posto sull'ellisse del tavolo, in percentuale. */
 function seatPlace(seat: number, refSeat: number, maxSeats: number, radius: { x: number; y: number }) {
@@ -58,6 +112,7 @@ function prefersReducedMotion(): boolean {
 /** Replay grafico di una mano, passo per passo (SPEC §6.12). */
 export function HandReplayer({ hand }: { hand: Hand }) {
   const steps = useMemo(() => buildReplay(hand), [hand]);
+  const equityOf = useReplayEquity(steps);
   const [i, setI] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -145,6 +200,9 @@ export function HandReplayer({ hand }: { hand: Hand }) {
           <div className="rp-text" aria-live="polite">
             {step.text}
           </div>
+          {step.decision && (
+            <DecisionLine d={step.decision} equity={step.decision.equitySpot && equityOf(step.decision.equitySpot)} />
+          )}
           <div className="small muted">
             passo {i + 1} di {steps.length} · frecce ← → della tastiera, spazio per riprodurre
           </div>

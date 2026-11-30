@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { HandReplayer, SPEEDS } from "../src/ui/HandReplayer";
 import { buildReplay } from "../src/stats/replay";
-import { oneHand } from "./helpers";
+import { handsOf, oneHand } from "./helpers";
 
 const hand = oneHand("example.txt");
 const total = buildReplay(hand).length; // 18 passi
@@ -64,5 +64,33 @@ describe("HandReplayer — riproduzione automatica", () => {
     fireEvent.keyDown(window, { key: " " });
     tick(4, SPEEDS.fast);
     expect(stepNo()).toBe(3);
+  });
+});
+
+describe("HandReplayer — pot odds, SPR ed equity", () => {
+  const odds = () => screen.queryByTestId("rp-odds")?.textContent ?? null;
+  const goTo = (n: number) => {
+    fireEvent.keyDown(window, { key: "Home" });
+    for (let k = 1; k < n; k++) fireEvent.keyDown(window, { key: "ArrowRight" });
+  };
+
+  it("riga solo ai passi in cui decide l'hero", () => {
+    render(<HandReplayer hand={hand} />);
+    goTo(6); // HeroPlayer rilancia a €0,14
+    expect(odds()).toBe("Da chiamare €0,05 · pot odds 38%");
+    goTo(7); // GammaFour fa fold
+    expect(odds()).toBeNull();
+    goTo(14); // HeroPlayer punta €0,16 al flop
+    expect(odds()).toBe("SPR 2,1");
+  });
+
+  it("equity contro le carte mostrate: al flop subito, preflop in calcolo", () => {
+    const [hu] = handsOf("headsup.txt");
+    if (!hu) throw new Error("fixture");
+    render(<HandReplayer hand={hu} />);
+    goTo(6); // HeroPlayer rilancia a €0,18: preflop, nel Web Worker (assente in jsdom)
+    expect(odds()).toBe("Da chiamare €0,04 · pot odds 33% · equity in calcolo…");
+    goTo(9); // HeroPlayer punta €1,82 ed è all-in, sul flop Ac 7d 2s
+    expect(odds()).toMatch(/^equity \d+% · SPR 5,1$/);
   });
 });

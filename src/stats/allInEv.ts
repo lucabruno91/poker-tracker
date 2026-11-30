@@ -5,13 +5,17 @@ import { shownCards } from "./players";
 /** Carte del board già note per strada dell'ultima azione. */
 const KNOWN_BOARD: Record<Street, number> = { PRE: 0, FLOP: 3, TURN: 4, RIVER: 5 };
 
-export interface AllInSpot {
-  handId: string;
-  opponent: string;
+/** Carte dell'hero e di un avversario con il board noto: base per l'equity. */
+export interface EquitySpot {
   heroCards: string;
   opponentCards: string;
-  /** Board noto al momento dell'all-in. */
+  /** Board noto al momento dell'all-in (o della decisione, nel replayer). */
   board: string[];
+}
+
+export interface AllInSpot extends EquitySpot {
+  handId: string;
+  opponent: string;
   street: Street;
 }
 
@@ -51,7 +55,7 @@ export function classifyAllIn(hand: Hand, hero: string): AllInKind {
 }
 
 /** Equity esatta dell'hero nello spot (pareggi a metà). */
-export function spotEquity(spot: AllInSpot): number {
+export function spotEquity(spot: EquitySpot): number {
   return headsUpEquity(parseCards(spot.heroCards), parseCards(spot.opponentCards), parseCards(spot.board.join(" ")))
     .equity;
 }

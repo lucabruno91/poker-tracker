@@ -1,6 +1,93 @@
 import { describe, expect, it } from "vitest";
-import { buildReplay } from "../src/stats/replay";
+import { spotEquity } from "../src/stats/allInEv";
+import { buildReplay, callEv, potOdds, spotKey, stackToPot, type ReplayStep } from "../src/stats/replay";
 import { checkReplay, handsOf, oneHand } from "./helpers";
+
+const byText = (steps: ReplayStep[], text: string) => {
+  const s = steps.find((x) => x.text === text);
+  if (!s) throw new Error(`passo mancante: ${text}`);
+  return s;
+};
+
+describe("pot odds, SPR, EV", () => {
+  it("pot odds: da chiamare sul piatto finale", () => {
+    expect(potOdds(12, 36)).toBe(0.25);
+    expect(potOdds(0, 36)).toBeNull();
+  });
+
+  it("SPR: stack effettivo sul piatto", () => {
+    expect(stackToPot(182, [182], 36)).toBeCloseTo(182 / 36);
+    // Effettivo = il minore tra hero e il maggiore degli avversari.
+    expect(stackToPot(150, [0, 50], 150)).toBeCloseTo(1 / 3);
+    expect(stackToPot(40, [300], 20)).toBe(2);
+    expect(stackToPot(100, [100], 0)).toBeNull();
+  });
+
+  it("+EV se l'equity copre le pot odds", () => {
+    expect(callEv(0.38, 0.25)).toBe("+EV");
+    expect(callEv(0.25, 0.25)).toBe("+EV");
+    expect(callEv(0.2, 0.25)).toBe("−EV");
+    expect(callEv(0.5, null)).toBeNull();
+  });
+});
+
+describe("buildReplay — decisioni dell'hero", () => {
+  it("solo ai passi in cui l'hero agisce, blind esclusi", () => {
+    const steps = buildReplay(oneHand("example.txt"));
+    expect(steps.filter((s) => s.decision).map((s) => s.text)).toEqual([
+      "HeroPlayer rilancia a €0,14",
+      "HeroPlayer punta €0,16",
+    ]);
+  });
+
+  it("multiway preflop: da chiamare e pot odds, niente equity; SPR al flop", () => {
+    const steps = buildReplay(oneHand("example.txt"));
+    // Prima del rilancio: blind 1 + 2 e apertura a 5 davanti; da chiamare 5.
+    expect(byText(steps, "HeroPlayer rilancia a €0,14").decision).toEqual({ toCall: 5, potOdds: 5 / 13 });
+    // Flop: piatto 34, hero 185 dietro, AlphaOne 71 → effettivo 71. Le carte di AlphaOne non sono note.
+    const bet = byText(steps, "HeroPlayer punta €0,16").decision;
+    expect(bet?.toCall).toBe(0);
+    expect(bet?.potOdds).toBeNull();
+    expect(bet?.spr).toBeCloseTo(71 / 34);
+    expect(bet?.equitySpot).toBeUndefined();
+  });
+
+  it("heads-up con carte mostrate: equity spot preflop e al flop", () => {
+    const [hu] = handsOf("headsup.txt");
+    if (!hu) throw new Error("fixture");
+    const steps = buildReplay(hu);
+    const raise = byText(steps, "HeroPlayer rilancia a €0,18").decision;
+    expect(raise).toMatchObject({ toCall: 4, potOdds: 4 / 12 });
+    expect(raise?.spr).toBeUndefined();
+    expect(raise?.equitySpot).toEqual({ heroCards: "Qs Qh", opponentCards: "As Kd", board: [] });
+
+    const shove = byText(steps, "HeroPlayer punta €1,82 ed è all-in").decision;
+    expect(shove?.toCall).toBe(0);
+    expect(shove?.spr).toBeCloseTo(182 / 36);
+    expect(shove?.equitySpot).toEqual({ heroCards: "Qs Qh", opponentCards: "As Kd", board: ["Ac", "7d", "2s"] });
+    if (!shove?.equitySpot) throw new Error("spot");
+    expect(spotKey(shove.equitySpot)).toBe("Qs Qh|As Kd|Ac 7d 2s");
+    // QQ contro AK su Ac 7d 2s: servono una Q o una scala runner-runner.
+    const eq = spotEquity(shove.equitySpot);
+    expect(eq).toBeGreaterThan(0.05);
+    expect(eq).toBeLessThan(0.15);
+  });
+
+  it("due avversari: niente equity; da chiamare limitato allo stack", () => {
+    const steps = buildReplay(oneHand("sidepot.txt"));
+    const call = byText(steps, "HeroPlayer chiama €0,30").decision;
+    // Puntate 20 + 50 + 50 al centro, da chiamare 30.
+    expect(call).toEqual({ toCall: 30, potOdds: 30 / 150 });
+    // Flop: piatto 150, hero 150, avversari 0 (all-in) e 50 → effettivo 50.
+    expect(byText(steps, "HeroPlayer punta €0,50").decision?.spr).toBeCloseTo(50 / 150);
+  });
+
+  it("limp e fold al flop", () => {
+    const steps = buildReplay(oneHand("limp.txt"));
+    expect(byText(steps, "HeroPlayer chiama €0,02").decision).toEqual({ toCall: 2, potOdds: 2 / 5 });
+    expect(byText(steps, "HeroPlayer fa fold").decision).toEqual({ toCall: 4, potOdds: 4 / 16, spr: 198 / 8 });
+  });
+});
 
 describe("buildReplay — mano d'esempio", () => {
   const hand = oneHand("example.txt");
