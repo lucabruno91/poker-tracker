@@ -9,6 +9,7 @@ import { OpponentDetail } from "./screens/OpponentDetail";
 import { HandScreen } from "./screens/HandScreen";
 import { HandsScreen } from "./screens/HandsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
+import { useThemeSync } from "./theme";
 
 const NAV: { text: string; link: string; match: Route["name"][] }[] = [
   { text: "Riepilogo", link: href.summary(), match: ["summary"] },
@@ -22,6 +23,7 @@ const NAV: { text: string; link: string; match: Route["name"][] }[] = [
 export function App() {
   const route = useRoute();
   const data = useAppData();
+  useThemeSync();
 
   return (
     <div className="app">

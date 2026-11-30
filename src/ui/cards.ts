@@ -1,6 +1,6 @@
 /** Mazzo a quattro colori: semi, colori e nomi accessibili delle carte. */
 
-/** Fondo chiaro delle carte (= --paper): i colori dei semi sono scelti per questo fondo. */
+/** Fondo chiaro delle carte, uguale nei due temi (= --paper del tema scuro): i colori dei semi sono scelti per questo fondo. */
 export const CARD_BG = "#F1E8D6";
 
 /**

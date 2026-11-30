@@ -2,6 +2,7 @@
   --ink: #14181c;
   --ink-soft: #1c2229;
   --ink-line: #2a323b;
+  --ink-border: #3a444e;
   --paper: #f1e8d6;
   --paper-dim: #e4d9c0;
   --gold: #c9a24b;
@@ -18,6 +19,30 @@
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
   color-scheme: dark;
+}
+
+/*
+ * Tema chiaro: stessi nomi, valori invertiti (--ink è il fondo, --paper il testo).
+ * Lo attiva <html data-theme="light">, impostato da index.html e da src/ui/theme.ts.
+ * I contrasti sono verificati in tests/theme.test.ts.
+ */
+:root[data-theme="light"] {
+  --ink: #f6f1e7;
+  --ink-soft: #fffcf5;
+  --ink-line: #e2d8c6;
+  --ink-border: #c4b8a2;
+  --paper: #1d2329;
+  --paper-dim: #3b434b;
+  --gold: #7a5c12;
+  --red: #b5534f;
+  --red-text: #a3362f;
+  --clear: #2c6b48;
+  --pine: #d3e3d8;
+  --muted: #9a917f;
+  --muted-text: #635c4f;
+  --blue: #3a6798;
+
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -113,7 +138,7 @@ button, .button {
   font: inherit;
   background: var(--ink-line);
   color: var(--paper);
-  border: 1px solid #3a444e;
+  border: 1px solid var(--ink-border);
   border-radius: 6px;
   padding: 0.4rem 0.85rem;
   cursor: pointer;
@@ -128,7 +153,7 @@ input[type="text"], input[type="search"], select, textarea {
   font: inherit;
   background: var(--ink);
   color: var(--paper);
-  border: 1px solid #3a444e;
+  border: 1px solid var(--ink-border);
   border-radius: 6px;
   padding: 0.4rem 0.6rem;
 }
@@ -153,7 +178,7 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--ink-line); }
 th { font-weight: 500; color: var(--muted-text); font-size: 0.85rem; }
 td.num, th.num { text-align: right; }
-tbody tr:hover { background: rgba(241, 232, 214, 0.03); }
+tbody tr:hover { background: color-mix(in srgb, var(--paper) 3%, transparent); }
 .table-wrap { overflow-x: auto; }
 
 .th-sort { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
@@ -161,12 +186,12 @@ tbody tr:hover { background: rgba(241, 232, 214, 0.03); }
 
 .notice {
   border-left: 3px solid var(--gold);
-  background: rgba(201, 162, 75, 0.08);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
   padding: 0.6rem 0.9rem;
   border-radius: 0 6px 6px 0;
   margin-bottom: 1rem;
 }
-.notice.error { border-color: var(--red); background: rgba(181, 83, 79, 0.1); }
+.notice.error { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
 
 /* --- Tooltip degli acronimi */
 .term {
@@ -209,10 +234,9 @@ input[type="date"] {
   font: inherit;
   background: var(--ink);
   color: var(--paper);
-  border: 1px solid #3a444e;
+  border: 1px solid var(--ink-border);
   border-radius: 6px;
   padding: 0.3rem 0.5rem;
-  color-scheme: dark;
 }
 
 /* --- Serate */
@@ -266,14 +290,14 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 
 /* --- Import */
 .dropzone {
-  border: 2px dashed #3a444e;
+  border: 2px dashed var(--ink-border);
   border-radius: 12px;
   padding: 2.5rem 1rem;
   text-align: center;
   color: var(--paper-dim);
   margin-bottom: 1rem;
 }
-.dropzone.over { border-color: var(--gold); background: rgba(201, 162, 75, 0.06); }
+.dropzone.over { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 6%, transparent); }
 
 /* --- Statistiche */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; }
@@ -308,14 +332,14 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 .chart .line.line-nsd { stroke: var(--red-text); stroke-width: 1.5; }
 .chart svg.selectable { cursor: crosshair; touch-action: pan-y; user-select: none; }
 .chart-selection .dim { fill: var(--ink); opacity: 0.45; }
-.chart-selection .sel { fill: rgba(201, 162, 75, 0.12); stroke: var(--gold); stroke-width: 1; }
+.chart-selection .sel { fill: color-mix(in srgb, var(--gold) 12%, transparent); stroke: var(--gold); stroke-width: 1; }
 .chart-select-controls { margin-top: 0.6rem; }
 .chart-select-controls input[type="number"] {
   width: 4.5rem;
   font: inherit;
   background: var(--ink);
   color: var(--paper);
-  border: 1px solid #3a444e;
+  border: 1px solid var(--ink-border);
   border-radius: 6px;
   padding: 0.25rem 0.4rem;
 }
@@ -333,7 +357,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 /* --- Griglia mani iniziali */
 .hand-grid { width: auto; border-collapse: separate; border-spacing: 2px; }
 .hand-grid td { padding: 0; border: 0; border-radius: 4px; background: var(--ink); }
-.hand-grid td.empty { background: rgba(241, 232, 214, 0.03); }
+.hand-grid td.empty { background: color-mix(in srgb, var(--paper) 3%, transparent); }
 .hand-grid .cell {
   width: 3.1rem;
   height: 2.6rem;
@@ -366,7 +390,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
   position: absolute;
   inset: 14% 12%;
   border-radius: 999px;
-  background: radial-gradient(ellipse at center, #2f5244 0%, var(--pine) 55%, #2b4a3d 100%);
+  background: radial-gradient(ellipse at center, #2f5244 0%, #3e6353 55%, #2b4a3d 100%);
   border: 6px solid #3a2a1c;
   box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45);
 }
@@ -376,6 +400,9 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
   top: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
+  /* Sul panno verde, uguale nei due temi, il testo resta chiaro. */
+  --muted-text: #e4d9c0;
+  color: #f1e8d6;
 }
 .rp-board .cards { font-size: 1.25rem; gap: 4px; }
 .rp-pot { margin-top: 0.35rem; font-size: 0.9rem; }
@@ -390,7 +417,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
   font-size: 0.8rem;
   line-height: 1.3;
 }
-.rp-seat.actor { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(201, 162, 75, 0.3); }
+.rp-seat.actor { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 30%, transparent); }
 .rp-seat.folded { opacity: 0.45; }
 .rp-seat.winner { border-color: var(--clear); }
 .rp-name { font-weight: 600; white-space: nowrap; }
@@ -457,7 +484,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 .hl-call { color: var(--clear); }
 .hl-fold { color: var(--muted-text); }
 .hl-win { color: var(--clear); font-weight: 600; }
-.hl-hero { background: rgba(201, 162, 75, 0.12); }
+.hl-hero { background: color-mix(in srgb, var(--gold) 12%, transparent); }
 
 /* Carte: mazzo a quattro colori su carta chiara (colori in src/ui/cards.ts). */
 .cards { display: inline-flex; gap: 3px; vertical-align: middle; white-space: nowrap; }
@@ -481,7 +508,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 
 /* --- Lista delle mani */
 .hands-table tr.clickable { cursor: pointer; }
-.hands-table tr.clickable:hover { background: rgba(201, 162, 75, 0.07); }
+.hands-table tr.clickable:hover { background: color-mix(in srgb, var(--gold) 7%, transparent); }
 .hands-table td { white-space: nowrap; }
 
 /* --- Selezione nel grafico */
@@ -508,7 +535,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 
 /* Pulsante disattivato ma focalizzabile (aria-disabled), per mostrare il tooltip. */
 button.is-disabled { opacity: 0.5; cursor: not-allowed; }
-button.is-disabled:hover { border-color: #3a444e; }
+button.is-disabled:hover { border-color: var(--ink-border); }
 
 /* --- Tag di studio delle mani */
 .tag-toggle { border-radius: 999px; }

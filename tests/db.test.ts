@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { PokerDB, setSetting, HERO_KEY } from "../src/db/schema";
+import { PokerDB, setSetting, HERO_KEY, THEME_KEY } from "../src/db/schema";
 import { importTexts } from "../src/db/importFiles";
 import { clearAllData, exportBackup, parseBackup, restoreBackup } from "../src/db/backup";
 import { readFixture } from "./helpers";
@@ -78,6 +78,17 @@ describe("backup", () => {
     await restoreBackup(database, backup, "merge");
     expect(await database.hands.count()).toBe(4);
     expect((await database.profiles.get("VillainHU"))?.label).toBe("Roccia");
+  });
+
+  it("il tema viaggia nel backup; nell'unione vince quello attuale", async () => {
+    await setSetting(database, THEME_KEY, "light");
+    const backup = parseBackup(JSON.stringify(await exportBackup(database)));
+    await clearAllData(database);
+    await restoreBackup(database, backup, "replace");
+    expect((await database.settings.get(THEME_KEY))?.value).toBe("light");
+    await setSetting(database, THEME_KEY, "dark");
+    await restoreBackup(database, backup, "merge");
+    expect((await database.settings.get(THEME_KEY))?.value).toBe("dark");
   });
 
   it("rifiuta file non validi", () => {

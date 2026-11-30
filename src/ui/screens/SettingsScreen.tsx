@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { clearAllData, exportBackup, parseBackup, restoreBackup, type RestoreMode } from "../../db/backup";
 import { applyClaudeLabels } from "../../db/profiles";
-import { HERO_KEY, setSetting } from "../../db/schema";
+import { HERO_KEY, setSetting, THEME_KEY } from "../../db/schema";
 import { applySeed, parseSeed } from "../../db/seed";
 import { recomputeAllSessions } from "../../db/sessionsStore";
 import { parseClaudeLabels } from "../../labels/claudeLabels";
 import { db, type AppData } from "../data";
+import { applyTheme, THEME_OPTIONS, useThemePref, type ThemePref } from "../theme";
 
 type Msg = { kind: "ok" | "error"; text: string } | null;
 
@@ -29,6 +30,7 @@ export function SettingsScreen({ data }: { data: AppData }) {
         periodicamente.
       </div>
       <HeroSection hero={data.hero} />
+      <ThemeSection />
       <BackupSection />
       <ClaudeLabelsSection />
       <SeedSection />
@@ -66,6 +68,27 @@ function HeroSection({ hero }: { hero: string | null }) {
         </button>
       </div>
       <Message msg={msg} />
+    </section>
+  );
+}
+
+function ThemeSection() {
+  const pref = useThemePref() ?? "auto";
+  const choose = (value: ThemePref) => {
+    applyTheme(value);
+    void setSetting(db, THEME_KEY, value);
+  };
+  return (
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>Aspetto</h2>
+      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <legend className="small">Tema:</legend>
+        {THEME_OPTIONS.map((o) => (
+          <label key={o.value} style={{ marginRight: "1rem" }}>
+            <input type="radio" name="theme" checked={pref === o.value} onChange={() => choose(o.value)} /> {o.text}
+          </label>
+        ))}
+      </fieldset>
     </section>
   );
 }
