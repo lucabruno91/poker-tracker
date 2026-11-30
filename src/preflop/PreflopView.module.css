@@ -141,7 +141,7 @@
 }
 
 .swatchMixed {
-  border: 1px solid var(--red);
+  border: 1px solid var(--cell-raise);
 }
 
 .swatchFold {
@@ -178,7 +178,7 @@
   padding: 6px 0;
   border: 1px solid transparent;
   border-radius: 3px;
-  color: var(--paper);
+  color: var(--cell-text);
   font-family: var(--font-mono);
   font-size: 10px;
   line-height: 1.2;
@@ -189,7 +189,7 @@
 .cell[data-cat="B"],
 .cell[data-cat="L"],
 .cell[data-cat="K"] {
-  color: var(--ink);
+  color: var(--cell-text-dark);
 }
 
 .cell[data-cat="F"] {

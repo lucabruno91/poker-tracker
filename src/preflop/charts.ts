@@ -92,12 +92,12 @@ export const SETS = {
 /* --- Colori ed etichette delle celle (variabili del tema, src/ui/theme.css) */
 
 export const CAT_COLOR: Record<CatId, string> = {
-  R: "var(--red)",
+  R: "var(--cell-raise)",
   B: "var(--gold)",
-  C: "var(--pine)",
+  C: "var(--cell-call)",
   L: "var(--clear)",
   K: "var(--clear)",
-  M: "var(--red)",
+  M: "var(--cell-raise)",
   F: "var(--ink-soft)",
 };
 const FOLD_BG = "var(--ink)";
