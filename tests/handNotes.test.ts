@@ -33,7 +33,7 @@ describe("migrazione da v1", () => {
     const v2 = new PokerDB(name);
     await v2.open();
     opened.push(v2);
-    expect(v2.verno).toBe(3);
+    expect(v2.verno).toBe(4);
     expect(await v2.profiles.get("VillainHU")).toEqual({ name: "VillainHU", label: "Fish" });
     expect((await v2.settings.get("heroName"))?.value).toBe("HeroPlayer");
     expect(await v2.handNotes.count()).toBe(0);
