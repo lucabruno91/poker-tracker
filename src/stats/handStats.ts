@@ -69,15 +69,56 @@ export function handStats(hand: Hand): Record<string, Counters> {
   }
 
   // --- C-bet: ultimo rilanciatore preflop, prima azione al flop senza puntate prima.
+  const flop = hand.actions.filter((a) => a.street === "FLOP");
+  let cbetAt = -1; // indice della c-bet in `flop`
   if (lastRaiser && sawFlop.has(lastRaiser)) {
     let betSeen = false;
-    for (const a of hand.actions) {
-      if (a.street !== "FLOP") continue;
+    for (const [i, a] of flop.entries()) {
       if (a.player === lastRaiser) {
         const c = get(lastRaiser);
         if (c && !betSeen) {
           c.cbetOpp = 1;
-          if (a.kind === "bet") c.cbet = 1;
+          if (a.kind === "bet") {
+            c.cbet = 1;
+            cbetAt = i;
+          }
+        }
+        break;
+      }
+      if (a.kind === "bet" || a.kind === "raise") betSeen = true;
+    }
+  }
+
+  // --- Risposta alla c-bet: prima azione di ogni giocatore dopo la c-bet,
+  // finché l'unica puntata del flop è la c-bet (dopo un raise non conta più).
+  let cbetRaised = false;
+  if (lastRaiser && cbetAt >= 0) {
+    const answered = new Set<string>();
+    for (const a of flop.slice(cbetAt + 1)) {
+      if (a.player !== lastRaiser && !answered.has(a.player)) {
+        answered.add(a.player);
+        const c = get(a.player);
+        if (c && !cbetRaised) {
+          c.foldCbetOpp = 1;
+          if (a.kind === "fold") c.foldCbet = 1;
+          if (a.kind === "raise") c.raiseCbet = 1;
+        }
+      }
+      if (a.kind === "raise") cbetRaised = true;
+    }
+  }
+
+  // --- C-bet al turn: dopo una c-bet non rilanciata, prima azione dell'aggressore
+  // al turn senza puntate prima.
+  if (lastRaiser && cbetAt >= 0 && !cbetRaised) {
+    let betSeen = false;
+    for (const a of hand.actions) {
+      if (a.street !== "TURN") continue;
+      if (a.player === lastRaiser) {
+        const c = get(lastRaiser);
+        if (c && !betSeen) {
+          c.cbetTurnOpp = 1;
+          if (a.kind === "bet") c.cbetTurn = 1;
         }
         break;
       }

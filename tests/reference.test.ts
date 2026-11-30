@@ -166,6 +166,25 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
     expect(HERO_KEYS.map((k) => total[k])).toEqual(ref.totals.counters);
   });
 
+  it("contatori postflop coerenti per ogni giocatore e sommati nelle sessioni", () => {
+    const byPlayer = new Map<string, Counters>();
+    for (const h of hands) {
+      for (const [name, c] of Object.entries(handStats(h))) addInto(byPlayer.get(name) ?? byPlayer.set(name, emptyCounters()).get(name)!, c);
+    }
+    let anyOpp = 0;
+    for (const [name, c] of byPlayer) {
+      expect(c.foldCbet + c.raiseCbet, name).toBeLessThanOrEqual(c.foldCbetOpp);
+      expect(c.cbetTurn, name).toBeLessThanOrEqual(c.cbetTurnOpp);
+      expect(c.cbetTurnOpp, name).toBeLessThanOrEqual(c.cbet);
+      anyOpp += c.foldCbetOpp + c.cbetTurnOpp;
+    }
+    expect(anyOpp).toBeGreaterThan(0);
+    const total = emptyCounters();
+    for (const s of sessions) addInto(total, s.hero);
+    const hero = byPlayer.get(ref.hero)!;
+    for (const k of ["foldCbetOpp", "foldCbet", "raiseCbet", "cbetTurnOpp", "cbetTurn"] as const) expect(total[k], k).toBe(hero[k]);
+  });
+
   for (const opp of ref.opponents) {
     it(`avversario n. ${ref.opponents.indexOf(opp) + 1}`, () => {
       const total = emptyCounters();

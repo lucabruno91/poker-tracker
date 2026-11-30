@@ -4,16 +4,21 @@ export function emptyCounters(): Counters {
   return {
     hands: 0, vpip: 0, pfr: 0, limp: 0,
     threeBet: 0, threeBetOpp: 0, foldTo3Bet: 0, foldTo3BetOpp: 0,
-    flops: 0, wtsd: 0, wsd: 0, cbet: 0, cbetOpp: 0, aggr: 0, calls: 0,
+    flops: 0, wtsd: 0, wsd: 0, cbet: 0, cbetOpp: 0,
+    foldCbetOpp: 0, foldCbet: 0, raiseCbet: 0, cbetTurnOpp: 0, cbetTurn: 0,
+    aggr: 0, calls: 0,
     net: 0,
   };
 }
 
 const KEYS = Object.keys(emptyCounters()) as (keyof Counters)[];
 
-/** Somma b in a (modifica a) e lo restituisce. */
+/**
+ * Somma b in a (modifica a) e lo restituisce. Un campo assente vale 0: le
+ * sessioni salvate prima di un nuovo contatore non lo hanno (SPEC §7).
+ */
 export function addInto(a: Counters, b: Counters): Counters {
-  for (const k of KEYS) a[k] += b[k];
+  for (const k of KEYS) a[k] = (a[k] ?? 0) + (b[k] ?? 0);
   return a;
 }
 
@@ -40,6 +45,9 @@ export interface DisplayStats {
   threeBet: Ratio;
   foldTo3Bet: Ratio;
   cbet: Ratio;
+  cbetTurn: Ratio;
+  foldCbet: Ratio;
+  raiseCbet: Ratio;
   wtsd: Ratio;
   wsd: Ratio;
   af: Ratio;
@@ -52,6 +60,9 @@ export function displayStats(c: Counters): DisplayStats {
     threeBet: ratio(c.threeBet, c.threeBetOpp),
     foldTo3Bet: ratio(c.foldTo3Bet, c.foldTo3BetOpp),
     cbet: ratio(c.cbet, c.cbetOpp),
+    cbetTurn: ratio(c.cbetTurn, c.cbetTurnOpp),
+    foldCbet: ratio(c.foldCbet, c.foldCbetOpp),
+    raiseCbet: ratio(c.raiseCbet, c.foldCbetOpp),
     wtsd: ratio(c.wtsd, c.flops),
     wsd: ratio(c.wsd, c.wtsd),
     af: ratio(c.aggr, c.calls),

@@ -73,6 +73,9 @@ export async function restoreBackup(database: PokerDB, backup: Backup, mode: Res
       await database.settings.bulkPut(backup.settings);
       await database.handNotes.bulkPut(backup.handNotes);
       await database.study.bulkPut(backup.study);
+      // I contatori delle sessioni si ricalcolano: un backup di una versione
+      // precedente non ha quelli aggiunti dopo (SPEC §7).
+      await recomputeAllSessions(database);
       return;
     }
     // Unione: mani deduplicate per ID; profili e impostazioni attuali hanno la

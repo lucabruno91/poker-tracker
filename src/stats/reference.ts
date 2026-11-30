@@ -44,6 +44,21 @@ export const STAT_REFERENCES: Record<StatKey, StatReference> = {
     high: "Fai c-bet quasi sempre: scegli meglio board e avversari.",
     low: "Fai poche c-bet: lasci piatti che potresti vincere subito.",
   },
+  cbetTurn: {
+    name: "C-bet al turn", min: 0.45, max: 0.55, unit: "pct",
+    high: "Fai quasi sempre la seconda barrel: chi ti chiama il flop può chiamare anche il turn con mani medie.",
+    low: "Ti arrendi spesso al turn dopo la c-bet: gli avversari possono chiamare il flop e puntare sul tuo check.",
+  },
+  foldCbet: {
+    name: "Fold contro c-bet", min: 0.4, max: 0.5, unit: "pct",
+    high: "Abbandoni troppo contro la c-bet: gli avversari possono c-bettare con tutto, anche con size piccole.",
+    low: "Difendi molto contro la c-bet: attenzione a non pagare con mani senza equity.",
+  },
+  raiseCbet: {
+    name: "Raise contro c-bet", min: 0.06, max: 0.15, unit: "pct",
+    high: "Rilanci spesso la c-bet: il tuo range di raise rischia di avere troppi bluff.",
+    low: "Rilanci poco la c-bet: il tuo raise è prevedibile e gli avversari c-bettano liberamente.",
+  },
   wtsd: {
     name: "WTSD", min: 0.25, max: 0.3, unit: "pct",
     high: "Vai spesso allo showdown: probabilmente paghi troppo al turn e al river.",
