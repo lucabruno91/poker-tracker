@@ -39,3 +39,22 @@ describe("riga della schermata Mano", () => {
     expect(container.textContent).toBe("");
   });
 });
+
+describe("tabella «Per settimana»", () => {
+  const at = (cards: string, playedAt: string) => mk(table("HJ"), [["U", "fold"], [HERO, "raise"]], cards, playedAt);
+
+  it("compare con almeno due settimane, con deviazioni e miste", () => {
+    render(<PreflopSolverTable hands={[at("9s 8s", "2026-11-24T20:00:00"), at("5c 5d", "2026-12-01T20:00:00"), at("Kh 4h", "2026-12-02T20:00:00")]} hero={HERO} />);
+    const t = screen.getByRole("table", { name: "Decisioni preflop per settimana" });
+    const rows = within(t).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => c.textContent));
+    expect(rows).toEqual([
+      ["2026-W48", "23/11/2026 – 29/11/2026", "1", "1 (100%)", "0 (0%)"],
+      ["2026-W49", "30/11/2026 – 06/12/2026", "2", "0 (0%)", "1 (50%)"],
+    ]);
+  });
+
+  it("non compare con una settimana sola", () => {
+    render(<PreflopSolverTable hands={[at("9s 8s", "2026-11-24T20:00:00"), at("Kh 4h", "2026-11-25T20:00:00")]} hero={HERO} />);
+    expect(screen.queryByRole("table", { name: "Decisioni preflop per settimana" })).toBeNull();
+  });
+});

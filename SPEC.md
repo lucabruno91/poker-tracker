@@ -403,6 +403,8 @@ Esito: **in linea** se la frequenza è 100%, **deviazione** se è 0%, **mista** 
 
 **Riepilogo** (`summarizeDecisions(hands, hero)`): per tipo di spot e posizione dell'hero, decisioni, in linea, miste e deviazioni, nell'ordine apertura, BB contro limp, contro un rilancio, SB contro 3-bet, e da UTG a BB.
 
+**Per settimana** (`decisionsByWeek(hands, hero)`): le stesse quattro quantità per settimana ISO (6.14), dalla più vecchia. La data è quella della mano, come per le sessioni; ogni decisione conta una volta, quindi la mano del SB con apertura e 3-bet ne vale due.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 3:
@@ -444,7 +446,7 @@ Schermate:
    - sessioni, mani, risultato (bb ed €), bb/100;
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati e, sotto ciascuno, i link alle voci di teoria (15.7);
-   - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`).
+   - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`). Sotto, con almeno due settimane, la tabella «Per settimana»: settimana ISO, dal–al, decisioni, deviazioni e miste con la loro quota, per vedere se le deviazioni calano.
 3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Tre viste, con la scelta salvata in `settings` (chiave `sessionsView`): «Per tavolo», «Per serata» (6.3) e **«Calendario»** (6.14):
    - griglia del mese da lunedì a domenica, con i giorni giocati colorati per risultato in bb (verde vinto, rosso perso, neutro in pari), il risultato del giorno nella casella, oggi bordato e le frecce «‹ / ›» per cambiare mese; in testa i giorni giocati e il risultato del mese;
    - senza indicazioni si apre sul mese dell'ultima sessione filtrata;
