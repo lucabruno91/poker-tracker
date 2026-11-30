@@ -14,6 +14,7 @@ import { ClaudeExportBox } from "../ClaudeExportBox";
 import { buildGroupExport } from "../../export/claudeExport";
 import { FilterBar } from "../FilterBar";
 import { PositionTable } from "../PositionTable";
+import { PreflopSolverTable } from "../PreflopSolver";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
 import { useAllInEv, type AllInEvState } from "../useAllInEv";
@@ -259,6 +260,18 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
             <StatsGrid counters={counters} compare />
             <p className="small muted">Intervalli ottimali per un regular 6-max. In rosso i valori fuori, con cosa significano.</p>
           </section>
+
+          {hero && (
+            <section className="card">
+              <h2 style={{ marginTop: 0 }}>Preflop contro il solver</h2>
+              <PreflopSolverTable hands={heroHands} hero={hero} />
+              <p className="small muted">
+                Le tue decisioni negli spot con una tabella da solver (schermata Preflop): apertura, BB contro il limp del SB,
+                contro un solo rilancio senza call prima di te, SB contro la 3-bet del BB. «In linea»: la tabella gioca
+                sempre la tua azione; «mista»: la gioca a volte; «deviazione»: non la gioca mai. I numeri aprono le mani.
+              </p>
+            </section>
+          )}
 
           {hero && (
             <section className="card">

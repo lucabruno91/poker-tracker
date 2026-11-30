@@ -11,6 +11,7 @@ import { buildGroupExport } from "../../export/claudeExport";
 import { HandNotesEditor } from "../HandNotesEditor";
 import { filterHands, parseHandQuery } from "../../stats/handFilters";
 import { useHeroHands } from "./HandsScreen";
+import { PreflopDecisionLines } from "../PreflopSolver";
 
 function lineClass(line: string, hero: string | null): string {
   const classes: string[] = [];
@@ -98,6 +99,7 @@ function HandView({
         <CopyButton text={() => hand.raw} label="Copia" />
       </div>
 
+      {heroIn && hero && <PreflopDecisionLines hand={hand} hero={hero} />}
       <HandReplayer hand={hand} />
       <HandNotesEditor handId={hand.id} />
       {hero && (

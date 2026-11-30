@@ -58,7 +58,7 @@ function Screen({ route, data }: { route: Route; data: ReturnType<typeof useAppD
     case "opponent": return <OpponentDetail data={data} name={route.player} />;
     case "hands": return <HandsScreen data={data} query={route.query} />;
     case "hand": return <HandScreen data={data} id={route.id} from={route.from} />;
-    case "preflop": return <PreflopScreen />;
+    case "preflop": return <PreflopScreen query={route.query} />;
     case "theory": return <TheoryScreen id={route.id} />;
     case "settings": return <SettingsScreen data={data} />;
     default: return <SummaryScreen data={data} query={route.name === "summary" ? route.query : ""} />;
