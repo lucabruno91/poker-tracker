@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { displayStats } from "../../stats/aggregate";
 import { headToHeadAll, type HeadToHead } from "../../stats/headToHead";
-import { LabelBadge, signClass } from "../components";
+import { AutoLabelHint, LabelBadge, signClass } from "../components";
 import { formatBb, formatDate } from "../format";
 import { TERM_GLOSSARY } from "../glossary";
 import { Term } from "../Term";
@@ -99,6 +99,7 @@ export function OpponentsScreen({ data }: { data: AppData }) {
                   <td className={`num ${vs ? signClass(vs.netBb) : ""}`}>{vs ? formatBb(vs.netBb) : "—"}</td>
                   <td>
                     <LabelBadge info={label} />
+                    <AutoLabelHint info={label} />
                   </td>
                   <td className="num">{formatDate(p.lastPlayedAt)}</td>
                 </tr>
@@ -108,7 +109,8 @@ export function OpponentsScreen({ data }: { data: AppData }) {
         </div>
       )}
       <p className="small muted">
-        Etichette: scelta tua &gt; Claude &gt; automatica. Il punto indica un campione sotto le 45 mani.
+        Etichette: scelta tua &gt; Claude &gt; automatica. Il punto indica un campione sotto le 45 mani. «auto: …»: le
+        statistiche danno un'etichetta automatica diversa da quella scelta.
       </p>
     </>
   );

@@ -4,7 +4,7 @@ import { headToHead } from "../../stats/headToHead";
 import { shownCards } from "../../stats/players";
 import { compareHandIds } from "../../stats/sessions";
 import { LABELS, type Label } from "../../types";
-import { Cards, Kpi, LabelBadge, Money, signClass, StatsGrid } from "../components";
+import { AutoLabelHint, Cards, Kpi, LabelBadge, Money, signClass, StatsGrid } from "../components";
 import { LABEL_THEORY } from "../../theory/statLinks";
 import { TheoryLinks } from "../TheoryLinks";
 import { formatBb, formatDate } from "../format";
@@ -74,6 +74,12 @@ export function OpponentDetail({ data, name }: { data: AppData; name: string }) 
       {label.label && (
         <p className="small">
           <TheoryLinks ids={[LABEL_THEORY[label.label]]} prefix="Table Score" />
+          {label.autoDiffers && (
+            <>
+              <AutoLabelHint info={label} /> (
+              <TheoryLinks ids={[LABEL_THEORY[label.autoDiffers]]} prefix="Table Score" />)
+            </>
+          )}
         </p>
       )}
 

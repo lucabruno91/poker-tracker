@@ -354,6 +354,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 }
 .label.empty { background: transparent; border: 1px dashed var(--muted); color: var(--muted-text); }
 .label-src { font-size: 0.72rem; color: var(--muted-text); margin-left: 0.3rem; }
+.label-auto { margin-left: 0.5rem; color: var(--gold); white-space: nowrap; }
 
 /* --- Grafico */
 .chart svg { width: 100%; height: auto; display: block; }
