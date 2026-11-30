@@ -14,6 +14,20 @@ export function autoLabel(c: Counters): Label | null {
   return null;
 }
 
+const RULE: Partial<Record<Label, string>> = {
+  Balena: "VPIP almeno 55%",
+  Fish: "VPIP almeno 35% e almeno 10 punti sopra il PFR",
+  Roccia: "VPIP al massimo 15%",
+};
+
+/** Perché le statistiche danno quell'etichetta automatica; null se non ne danno. */
+export function autoLabelReason(c: Counters): string | null {
+  const label = autoLabel(c);
+  if (!label) return null;
+  const pct = (n: number) => `${Math.round((100 * n) / c.hands)}%`;
+  return `VPIP ${pct(c.vpip)}, PFR ${pct(c.pfr)} su ${c.hands} mani: ${RULE[label]}.`;
+}
+
 export type LabelSource = "user" | "claude" | "auto";
 
 export interface EffectiveLabel {
@@ -23,18 +37,38 @@ export interface EffectiveLabel {
   toObserve: boolean;
   /** Meno di 45 mani: campione piccolo. */
   smallSample: boolean;
+  /**
+   * Etichetta automatica, quando quella mostrata è tua o di Claude ed è diversa.
+   * Null se coincidono o se le statistiche non danno un'etichetta.
+   */
+  autoDiffers: Label | null;
+  /** Motivo dell'etichetta automatica (vedi `autoLabelReason`), se `autoDiffers`. */
+  autoReason: string | null;
 }
 
 /** Precedenza: utente > Claude > automatica. */
 export function effectiveLabel(profile: PlayerProfile | undefined, c: Counters): EffectiveLabel {
   const smallSample = c.hands < SMALL_SAMPLE_HANDS;
-  if (profile?.label) return { label: profile.label, source: "user", toObserve: false, smallSample };
-  if (profile?.claudeLabel) return { label: profile.claudeLabel, source: "claude", toObserve: false, smallSample };
   const auto = autoLabel(c);
+  const chosen = profile?.label ? ("user" as const) : profile?.claudeLabel ? ("claude" as const) : null;
+  const shown = profile?.label ?? profile?.claudeLabel;
+  if (chosen && shown) {
+    const differs = auto !== null && auto !== shown ? auto : null;
+    return {
+      label: shown,
+      source: chosen,
+      toObserve: false,
+      smallSample,
+      autoDiffers: differs,
+      autoReason: differs ? autoLabelReason(c) : null,
+    };
+  }
   return {
     label: auto,
     source: auto ? "auto" : null,
     toObserve: c.hands < MIN_HANDS_FOR_LABEL,
     smallSample,
+    autoDiffers: null,
+    autoReason: null,
   };
 }
