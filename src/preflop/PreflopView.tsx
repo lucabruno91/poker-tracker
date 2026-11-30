@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ALL_HANDS,
   CAT_COLOR,
@@ -16,17 +16,10 @@ import {
 } from "./charts";
 import { FACING_OPENERS, MODES, MODE_NOTE } from "./data";
 import styles from "./PreflopView.module.css";
+import { DEFAULT_SCENARIO, type PreflopState } from "./url";
 
 /** Unisce le classi, saltando quelle assenti. */
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
-
-const DEFAULT_SCENARIO: Record<Mode, string> = {
-  apertura: "BTN",
-  facing: "BB_BTN",
-  react3: "BTN_BLINDS",
-  react4: "IP",
-  squeeze: "BB_BTN_SB",
-};
 
 /** Campione della legenda per le mani miste: le stesse tinte del riempimento delle celle. */
 function mixedSwatch(chart: Chart): string {
@@ -50,14 +43,48 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-/** Tabelle preflop a 100bb (SPEC §13): cinque modalità, griglia 13×13 e ispezione della mano. */
-export function PreflopView() {
-  const [mode, setMode] = useState<Mode>("apertura");
-  const [sel, setSel] = useState<Record<Mode, string>>(DEFAULT_SCENARIO);
-  const [hand, setHand] = useState<Hand | null>(null);
+/**
+ * Tabelle preflop a 100bb (SPEC §13): cinque modalità, griglia 13×13 e ispezione della mano.
+ * Con `value` e `onChange` lo stato viene da fuori (l'indirizzo della schermata); senza, è interno.
+ */
+export function PreflopView({ value, onChange }: { value?: PreflopState; onChange?: (s: PreflopState) => void } = {}) {
+  const [mode, setModeState] = useState<Mode>(value?.mode ?? "apertura");
+  const [sel, setSel] = useState<Record<Mode, string>>(() =>
+    value ? { ...DEFAULT_SCENARIO, [value.mode]: value.scenario } : DEFAULT_SCENARIO,
+  );
+  const [hand, setHandState] = useState<Hand | null>(value?.hand ?? null);
   const key = sel[mode];
   const chart = useMemo(() => chartFor(mode, key), [mode, key]);
-  const setKey = (k: string) => setSel((s) => ({ ...s, [mode]: k }));
+
+  // L'indirizzo cambiato da fuori (link da una mano, Indietro) riallinea la vista.
+  useEffect(() => {
+    if (!value) return;
+    setModeState(value.mode);
+    setSel((s) => (s[value.mode] === value.scenario ? s : { ...s, [value.mode]: value.scenario }));
+    setHandState(value.hand);
+  }, [value]);
+
+  // Arrivando con una mano da ispezionare, la si porta in vista.
+  const inspectRef = useRef<HTMLDivElement>(null);
+  const initialHand = useRef(value?.hand ?? null);
+  useEffect(() => {
+    if (initialHand.current) inspectRef.current?.scrollIntoView?.({ block: "center" });
+  }, []);
+
+  const emit = (next: PreflopState) => onChange?.(next);
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    setHandState(null);
+    emit({ mode: m, scenario: sel[m], hand: null });
+  };
+  const setKey = (k: string) => {
+    setSel((s) => ({ ...s, [mode]: k }));
+    emit({ mode, scenario: k, hand });
+  };
+  const setHand = (h: Hand | null) => {
+    setHandState(h);
+    emit({ mode, scenario: key, hand: h });
+  };
   const [facingHero = "", facingOpener = ""] = mode === "facing" ? key.split("_") : [];
 
   return (
@@ -68,10 +95,7 @@ export function PreflopView() {
             key={m.id}
             type="button"
             aria-pressed={mode === m.id}
-            onClick={() => {
-              setMode(m.id);
-              setHand(null);
-            }}
+            onClick={() => setMode(m.id)}
             className={cx(styles.mode, mode === m.id && styles.modeActive)}
           >
             {m.label}
@@ -163,7 +187,7 @@ export function PreflopView() {
         </p>
 
         {hand && (
-          <div className={styles.inspect} role="region" aria-label={"Azioni con " + hand}>
+          <div ref={inspectRef} className={styles.inspect} role="region" aria-label={"Azioni con " + hand}>
             <div className={styles.inspectHand}>{hand}</div>
             <dl className={styles.inspectList}>
               {scenarioKeys(mode).map((k) => {
