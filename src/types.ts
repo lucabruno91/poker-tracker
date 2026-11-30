@@ -65,6 +65,13 @@ export interface Counters {
   wsd: number;
   cbet: number;
   cbetOpp: number;
+  /** Occasioni di rispondere a una c-bet al flop (SPEC §6.5). */
+  foldCbetOpp: number;
+  foldCbet: number;
+  raiseCbet: number;
+  /** Seconda c-bet, al turn. */
+  cbetTurnOpp: number;
+  cbetTurn: number;
   aggr: number;
   calls: number;
   net: Cents;
