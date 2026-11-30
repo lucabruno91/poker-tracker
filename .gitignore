@@ -7,3 +7,7 @@ dist/
 
 # Dati personali: etichette e note sugli avversari, riepiloghi (vedi README)
 /private/
+
+# App di studio, solo come riferimento per il modulo preflop (SPEC §13):
+# contiene anche dati del tracker con i nomi degli avversari
+/reference/

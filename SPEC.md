@@ -558,7 +558,86 @@ Per cinque avversari, `fixtures/reference.json` contiene `hands`, `vpip`, `pfr`,
 
 Ogni milestone si chiude con: test verdi, build senza errori di TypeScript, prova manuale con le fixture.
 
-## 13. Convenzioni
+## 13. Modulo preflop (porting dall'app di studio)
+
+Il modulo preflop arriva dall'app di studio `poker_cash_coach.jsx`, da copiare in `reference/poker_cash_coach.jsx` (solo come riferimento: non va importato nel build). Lì è un unico file React con stile Tailwind; nella webapp va diviso in moduli e lo stile convertito in **CSS Modules** (Tailwind non è installato e non va aggiunto).
+
+### 13.1 Struttura
+
+```
+src/preflop/
+├─ data.ts               ← tabelle, frequenze miste, fonti, etichette degli scenari
+├─ charts.ts             ← funzioni pure: insiemi, griglie, percentuali, etichette delle celle
+├─ PreflopView.tsx       ← componente
+├─ PreflopView.module.css
+└─ preflop.test.ts
+```
+
+### 13.2 Cosa portare dall'app di studio
+
+- **Dati** (`data.ts`), da copiare senza modificare i valori: `CASH_DEEP`, `CASH_DEEP_MIX`, `CASH_DEEP_SOURCE`, `CASH_BB_VS_LIMP`, `CASH_FACING`, `CASH_FACING_MIX`, `CASH_FACING_SOURCE`, `CASH_REACT3`, `CASH_REACT3_MIX`, `CASH_REACT3_SOURCE`, `CASH_REACT4`, `CASH_SQUEEZE`, e le etichette `REACT3_BASE`, `REACT3_LABEL`, `REACT4_LABEL`, `SQUEEZE_LABEL`, `FACING_OPENERS`, `MODES`, `MODE_NOTE`.
+- **Logica** (`charts.ts`): `RANKS`, `handAt`, `ALL_HANDS`, `combosOf`, `toSet`, `pctOfSet`, `fmtPct`, `SETS`, `freqOf`, `mixPct`, `openFreqOf`, `limpPctFor`, `openPctFor`, `chartFor`, `scenarioKeys`, `scenarioLabel`, `catOfHand`, `catLabel`, `cellBackground`, `CAT_COLOR`.
+- **Interfaccia** (`PreflopView.tsx`): il componente `PreflopView`. Le classi Tailwind vanno tradotte in regole CSS equivalenti; colori e caratteri come in sezione 8. Icone da `lucide-react`, se servono.
+
+Tipi minimi da definire in `data.ts`:
+
+```ts
+type Hand = string;                                   // "AKs", "QJo", "77"
+type Range = string;                                  // mani separate da spazi
+type Mix = number | { r: number; l: number };         // % di rilancio, oppure rilancio e seconda azione (limp o call)
+type MixTable = Record<string, Record<Hand, Mix>>;    // per scenario
+```
+
+Le funzioni di `charts.ts` devono essere pure (nessun accesso a React o al DOM), così il tracker potrà usarle per confrontare le decisioni preflop dell'hero con le tabelle (funzione futura: «deviazioni dal solver»).
+
+### 13.3 Comportamento da conservare
+
+- Cinque modalità: apertura, contro un rilancio, reazione a una 3-bet, reazione a una 4-bet, squeeze.
+- Griglia 13×13; ogni cella mostra la categoria, e per le mani miste un riempimento proporzionale (rosso per rilancio/3-bet/4-bet, verde per limp/call/check, scuro per fold) con `aria-label` del tipo «55: rilancia 48%» o «A2s: 3-bet 49% · call 51%».
+- Ispezione della mano: toccando una cella si vede l'azione della mano in tutti gli scenari della modalità.
+- Nota della fonte sotto ogni tabella da solver e percentuali pesate per le mani miste.
+- Lo scenario «BB (difesa)» generico è stato rimosso e non va reintrodotto.
+
+### 13.4 Valori di riferimento per i test
+
+Percentuali pesate (combinazioni × frequenza / 1326), arrotondate a un decimale:
+
+| Spot | Valore atteso |
+|---|---|
+| Apertura UTG | 17,5% |
+| Apertura HJ | 21,7% |
+| Apertura CO | 27,8% |
+| Apertura BTN | 40,5% |
+| Apertura SB | 35,3% rilancio, 12,8% limp |
+| BB contro limp del SB | 42,5% rilancio |
+| SB contro la 3-bet del BB | 26% 4-bet, 9% call (quote del range di rilancio del SB, pesate per la frequenza di apertura) |
+
+Difese contro un rilancio (3-bet %, call %):
+
+| Spot | 3-bet | Call | Spot | 3-bet | Call |
+|---|---|---|---|---|---|
+| HJ contro UTG | 7,4 | 1,3 | SB contro UTG | 6,6 | 2,9 |
+| CO contro UTG | 7,5 | 1,9 | SB contro HJ | 7,9 | 3,2 |
+| CO contro HJ | 8,4 | 1,9 | SB contro CO | 10,3 | 2,3 |
+| BTN contro UTG | 7,5 | 3,3 | SB contro BTN | 13,9 | 2,2 |
+| BTN contro HJ | 8,8 | 3,4 | BB contro UTG | 5,1 | 17,6 |
+| BTN contro CO | 11,3 | 2,7 | BB contro HJ | 7,0 | 19,2 |
+| BB contro SB | 17,5 | 25,5 | BB contro CO | 8,9 | 22,6 |
+| | | | BB contro BTN | 13,0 | 26,5 |
+
+Celle campione (etichetta attesa):
+
+- Apertura HJ: `55` → «rilancia 48%»; `K4s` → «rilancia»; `98s` → «fold».
+- Apertura UTG: `77` → «rilancia 76%»; `22` → «fold».
+- Apertura SB: `T5s` → «limp»; `A8s` → «rilancia 50% · limp 50%»; `Q8o` → «limp 54%»; `94s` → «fold».
+- BB contro limp del SB: `A6s` → «rilancia 46% · check 54%»; `72o` → «check».
+- HJ contro UTG: `AQs` → «3-bet 61% · call 39%»; `ATs` → «3-bet 48% · call 33%»; `QJs` → «fold».
+- BB contro SB: `A2s` → «3-bet 49% · call 51%»; `J4s` → «3-bet 66% · call 7%».
+- SB contro la 3-bet del BB: `TT` → «4-bet»; `KQs` → «call»; `99` → «4-bet 49% · call 51%».
+
+In più, per ogni tabella con frequenze miste: per ogni mano `r + l ≤ 100`.
+
+## 14. Convenzioni
 
 - TypeScript `strict`; nessun `any` nel parser e nelle statistiche.
 - Funzioni del parser e delle statistiche **pure** (nessun accesso al database o al DOM), così sono testabili da sole.
