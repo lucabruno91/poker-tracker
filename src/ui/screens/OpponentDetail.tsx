@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { saveUserProfile } from "../../db/profiles";
+import { headToHead } from "../../stats/headToHead";
 import { shownCards } from "../../stats/players";
 import { compareHandIds } from "../../stats/sessions";
 import { LABELS, type Label } from "../../types";
@@ -7,6 +8,8 @@ import { Cards, Kpi, LabelBadge, Money, signClass, StatsGrid } from "../componen
 import { formatBb, formatDate } from "../format";
 import { href } from "../router";
 import { db, labelFor, usePlayers, type AppData } from "../data";
+import { TERM_GLOSSARY } from "../glossary";
+import { Term } from "../Term";
 
 export function OpponentDetail({ data, name }: { data: AppData; name: string }) {
   const players = usePlayers(data.hands);
@@ -25,6 +28,10 @@ export function OpponentDetail({ data, name }: { data: AppData; name: string }) 
   const sessions = useMemo(
     () => data.sessions.filter((s) => player?.sessionIds.includes(s.id)).reverse(),
     [data.sessions, player],
+  );
+  const vsHero = useMemo(
+    () => (data.hero && data.hero !== name ? headToHead(data.hands, data.hero, name) : null),
+    [data.hands, data.hero, name],
   );
   const showdowns = useMemo(
     () =>
@@ -75,6 +82,31 @@ export function OpponentDetail({ data, name }: { data: AppData; name: string }) 
             <StatsGrid counters={player.counters} />
           </section>
         </>
+      )}
+
+      {vsHero && (
+        <section className="card">
+          <h2 style={{ marginTop: 0 }}>
+            <Term tip={TERM_GLOSSARY.headToHead}>Contro di te</Term>
+          </h2>
+          {vsHero.hands === 0 ? (
+            <p className="muted">Nessuna mano giocata insieme: in nessuna mano avete messo entrambi soldi volontariamente.</p>
+          ) : (
+            <>
+              <div className="kpis">
+                <Kpi label="Mani giocate" value={vsHero.hands} />
+                <Kpi label="Tuo risultato" value={formatBb(vsHero.netBb)} cls={signClass(vsHero.netBb)} />
+                <Kpi label="Showdown" value={vsHero.showdowns} />
+                <Kpi label="Tuo risultato allo showdown" value={formatBb(vsHero.showdownBb)} cls={signClass(vsHero.showdownBb)} />
+              </div>
+              <p className="small muted" style={{ marginBottom: 0 }}>
+                {vsHero.multiway === 0
+                  ? "Nessuna mano con altri giocatori VPIP: il risultato è tutto contro di lui."
+                  : `${vsHero.multiway} ${vsHero.multiway === 1 ? "mano" : "mani"} su ${vsHero.hands} con altri giocatori VPIP: lì il risultato non dipende solo da ${name}.`}
+              </p>
+            </>
+          )}
+        </section>
       )}
 
       <section className="card">

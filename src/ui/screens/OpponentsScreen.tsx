@@ -1,15 +1,19 @@
 import { useMemo, useState } from "react";
 import { displayStats } from "../../stats/aggregate";
-import { LabelBadge } from "../components";
-import { formatDate } from "../format";
+import { headToHeadAll, type HeadToHead } from "../../stats/headToHead";
+import { LabelBadge, signClass } from "../components";
+import { formatBb, formatDate } from "../format";
+import { TERM_GLOSSARY } from "../glossary";
+import { Term } from "../Term";
 import { href } from "../router";
 import { labelFor, usePlayers, type AppData } from "../data";
 
-type SortKey = "hands" | "vpip" | "last";
+type SortKey = "hands" | "vpip" | "result" | "last";
 
 const SORTS: { key: SortKey; text: string }[] = [
   { key: "hands", text: "Mani" },
   { key: "vpip", text: "VPIP" },
+  { key: "result", text: "Tuo risultato" },
   { key: "last", text: "Ultima sessione" },
 ];
 
@@ -17,19 +21,27 @@ export function OpponentsScreen({ data }: { data: AppData }) {
   const players = usePlayers(data.hands);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("hands");
+  const vsHero = useMemo(() => (data.hero ? headToHeadAll(data.hands, data.hero) : new Map<string, HeadToHead>()), [data.hands, data.hero]);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return [...players.values()]
       .filter((p) => p.name !== data.hero)
-      .map((p) => ({ p, label: labelFor(p.name, players, data.profiles), stats: displayStats(p.counters) }))
+      .map((p) => ({
+        p,
+        label: labelFor(p.name, players, data.profiles),
+        stats: displayStats(p.counters),
+        vs: vsHero.get(p.name),
+      }))
       .filter(({ p, label }) => !q || p.name.toLowerCase().includes(q) || (label.label ?? "").toLowerCase().includes(q))
       .sort((a, b) => {
         if (sort === "vpip") return (b.stats.vpip.value ?? 0) - (a.stats.vpip.value ?? 0);
+        // Dal migliore al peggiore; chi non ha mani contro di te va in fondo.
+        if (sort === "result") return (b.vs?.netBb ?? -Infinity) - (a.vs?.netBb ?? -Infinity) || b.p.counters.hands - a.p.counters.hands;
         if (sort === "last") return b.p.lastPlayedAt.localeCompare(a.p.lastPlayedAt);
         return b.p.counters.hands - a.p.counters.hands;
       });
-  }, [players, data.hero, data.profiles, query, sort]);
+  }, [players, vsHero, data.hero, data.profiles, query, sort]);
 
   const pct = (v: number | null) => (v === null ? "—" : String(Math.round(v * 100)));
 
@@ -67,12 +79,15 @@ export function OpponentsScreen({ data }: { data: AppData }) {
                 <th>Nome</th>
                 <th className="num">Mani</th>
                 <th className="num">VPIP/PFR</th>
+                <th className="num">
+                  <Term tip={TERM_GLOSSARY.headToHead}>Tuo risultato</Term>
+                </th>
                 <th>Etichetta</th>
                 <th className="num">Ultima sessione</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ p, label, stats }) => (
+              {rows.map(({ p, label, stats, vs }) => (
                 <tr key={p.name}>
                   <td>
                     <a href={href.opponent(p.name)}>{p.name}</a>
@@ -81,6 +96,7 @@ export function OpponentsScreen({ data }: { data: AppData }) {
                   <td className="num">
                     {pct(stats.vpip.value)}/{pct(stats.pfr.value)}
                   </td>
+                  <td className={`num ${vs ? signClass(vs.netBb) : ""}`}>{vs ? formatBb(vs.netBb) : "—"}</td>
                   <td>
                     <LabelBadge info={label} />
                   </td>
