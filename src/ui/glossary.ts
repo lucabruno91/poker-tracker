@@ -32,6 +32,11 @@ export const TERM_GLOSSARY = {
   showdown: "Showdown: le mani arrivate alla fine, con le carte mostrate o buttate. «Senza showdown»: piatti vinti o persi prima, quando qualcuno ha abbandonato.",
   allInEv: "All-in EV (Expected Value): il risultato che avresti avuto se ogni all-in prima del river fosse stato pagato secondo la tua equity, non secondo le carte uscite. Toglie la fortuna degli all-in.",
   allIn: "All-in: hai puntato (o chiamato) tutte le chips. Qui contano quelli heads-up prima del river, con le carte di entrambi note.",
+  toCall: "Da chiamare: quanto devi mettere per pareggiare la puntata più alta, al massimo il tuo stack.",
+  potOdds: "Pot odds: da chiamare diviso (piatto + puntate + da chiamare). È l'equity minima perché un call convenga.",
+  spr: "SPR (Stack-to-Pot Ratio): stack effettivo diviso piatto, all'inizio della strada. Lo stack effettivo è il minore tra il tuo e il maggiore degli avversari ancora in mano. Basso = mano già impegnata.",
+  equity: "Equity: la tua probabilità di vincere il piatto (pareggi a metà) contro le carte dell'avversario rimasto, mostrate allo showdown, con il board noto a quel punto. Calcolo esatto.",
+  ev: "EV (Expected Value): +EV se l'equity è almeno pari alle pot odds, cioè chiamare guadagna in media; −EV se è inferiore. Considera solo il piatto attuale.",
   suited: "s = suited (stesso seme), o = offsuit (semi diversi); due ranghi uguali sono una coppia. Esempio: AKs, AKo, QQ.",
 } as const;
 

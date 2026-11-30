@@ -4,6 +4,7 @@ import {
 import { toCents } from "../parser/money";
 import { normalizeText } from "../parser/splitHands";
 import type { Cents, Hand, Position } from "../types";
+import type { EquitySpot } from "./allInEv";
 import { shownCards } from "./players";
 
 export type ReplayPhase = "SETUP" | "PRE" | "FLOP" | "TURN" | "RIVER" | "SHOWDOWN" | "END";
@@ -40,6 +41,49 @@ export interface ReplayStep {
   /** Rake già prelevato (solo dopo le vincite). */
   rake: Cents;
   seats: SeatState[];
+  /** Situazione dell'hero prima della sua azione (solo ai passi in cui decide; i blind no). */
+  decision?: HeroDecision;
+}
+
+/** Numeri della decisione dell'hero, calcolati sullo stato prima della sua azione. */
+export interface HeroDecision {
+  /** Da chiamare (limitato allo stack); 0 se può fare check. */
+  toCall: Cents;
+  /** Pot odds: da chiamare / (piatto + puntate + da chiamare); null se non c'è niente da chiamare. */
+  potOdds: number | null;
+  /** SPR all'inizio della strada: solo alla prima decisione dell'hero dal flop in poi. */
+  spr?: number;
+  /** Un solo avversario rimasto e con le carte note (mostrate allo showdown): base per l'equity. */
+  equitySpot?: EquitySpot;
+}
+
+/** Pot odds: quota del piatto finale che si mette chiamando. null se non c'è niente da chiamare. */
+export function potOdds(toCall: Cents, potAndBets: Cents): number | null {
+  return toCall > 0 ? toCall / (potAndBets + toCall) : null;
+}
+
+/**
+ * Chiamata conveniente in base alle sole pot odds: +EV se l'equity le supera
+ * (o le eguaglia), −EV altrimenti. null se non c'è niente da chiamare.
+ */
+export function callEv(equity: number, odds: number | null): "+EV" | "−EV" | null {
+  if (odds === null) return null;
+  return equity >= odds ? "+EV" : "−EV";
+}
+
+/** Chiave di uno spot di equity, uguale per spot con le stesse carte. */
+export function spotKey(spot: EquitySpot): string {
+  return `${spot.heroCards}|${spot.opponentCards}|${spot.board.join(" ")}`;
+}
+
+/**
+ * SPR (stack-to-pot ratio) all'inizio di una strada: stack effettivo diviso
+ * piatto. Lo stack effettivo è il minore tra quello dell'hero e il maggiore
+ * degli avversari ancora in mano. null se il piatto è vuoto.
+ */
+export function stackToPot(heroStack: Cents, opponentStacks: Cents[], pot: Cents): number | null {
+  if (pot <= 0) return null;
+  return Math.min(heroStack, Math.max(0, ...opponentStacks)) / pot;
 }
 
 const euro = (c: Cents) => `€${Math.floor(c / 100)},${String(c % 100).padStart(2, "0")}`;
@@ -73,13 +117,34 @@ export function buildReplay(hand: Hand): ReplayStep[] {
   let rake: Cents = 0;
   const steps: ReplayStep[] = [];
 
-  const snapshot = (text: string, actor?: string) => {
+  const snapshot = (text: string, actor?: string, decision?: HeroDecision) => {
     const step: ReplayStep = {
       phase, text, board: [...board], pot, rake,
       seats: seats.map((s) => ({ ...s })),
     };
     if (actor) step.actor = actor;
+    if (decision) step.decision = decision;
     steps.push(step);
+  };
+  /** SPR della strada in corso, in attesa della prima decisione dell'hero. */
+  let pendingSpr: number | null = null;
+  /** Numeri della decisione, se `s` è l'hero: da chiamare prima di eseguire l'azione. */
+  const decisionOf = (s: SeatState): HeroDecision | undefined => {
+    if (!hand.heroName || s.name !== hand.heroName) return undefined;
+    const bets = seats.reduce((a, x) => a + x.bet, 0);
+    const maxBet = Math.max(...seats.map((x) => x.bet));
+    const toCall = Math.max(0, Math.min(maxBet - s.bet, s.stack));
+    const d: HeroDecision = { toCall, potOdds: potOdds(toCall, pot + bets) };
+    if (pendingSpr !== null) {
+      d.spr = pendingSpr;
+      pendingSpr = null;
+    }
+    const opponents = seats.filter((x) => x !== s && !x.folded);
+    const opp = opponents[0];
+    if (opponents.length === 1 && opp?.cards && s.cards) {
+      d.equitySpot = { heroCards: s.cards, opponentCards: opp.cards, board: [...board] };
+    }
+    return d;
   };
   /** Le puntate davanti ai posti vanno al centro. */
   const gatherBets = () => {
@@ -112,6 +177,10 @@ export function buildReplay(hand: Hand): ReplayStep[] {
         const cards = [...(street[2] ?? "").matchAll(/\[([^\]]+)\]/g)].flatMap((m) => (m[1] ?? "").split(" "));
         const fresh = cards.slice(board.length);
         board = cards;
+        const hero = hand.heroName ? byName.get(hand.heroName) : undefined;
+        pendingSpr = hero && !hero.folded
+          ? stackToPot(hero.stack, seats.filter((x) => x !== hero && !x.folded).map((x) => x.stack), pot)
+          : null;
         snapshot(`${STREET_NAME[name]}: ${fresh.join(" ")}`);
         continue;
       }
@@ -162,13 +231,14 @@ export function buildReplay(hand: Hand): ReplayStep[] {
     if (fc) {
       const s = byName.get(fc[1] ?? "");
       if (!s) continue;
+      const decision = decisionOf(s);
       if (fc[2] === "folds") {
         s.folded = true;
         s.action = "fold";
-        snapshot(`${s.name} fa fold`, s.name);
+        snapshot(`${s.name} fa fold`, s.name, decision);
       } else {
         s.action = "check";
-        snapshot(`${s.name} fa check`, s.name);
+        snapshot(`${s.name} fa check`, s.name, decision);
       }
       continue;
     }
@@ -178,11 +248,12 @@ export function buildReplay(hand: Hand): ReplayStep[] {
       const s = byName.get(cb[1] ?? "");
       if (!s) continue;
       const amount = toCents(cb[3] ?? "");
+      const decision = decisionOf(s);
       put(s, amount);
       if (cb[4]) s.allIn = true;
       const verb = cb[2] === "calls" ? "chiama" : "punta";
       s.action = `${verb} ${euro(amount)}${s.allIn ? " (all-in)" : ""}`;
-      snapshot(`${s.name} ${verb} ${euro(amount)}${cb[4] ? " ed è all-in" : ""}`, s.name);
+      snapshot(`${s.name} ${verb} ${euro(amount)}${cb[4] ? " ed è all-in" : ""}`, s.name, decision);
       continue;
     }
 
@@ -191,10 +262,11 @@ export function buildReplay(hand: Hand): ReplayStep[] {
       const s = byName.get(rs[1] ?? "");
       if (!s) continue;
       const to = toCents(rs[3] ?? "");
+      const decision = decisionOf(s);
       put(s, to - s.bet);
       if (rs[4]) s.allIn = true;
       s.action = `rilancia a ${euro(to)}${s.allIn ? " (all-in)" : ""}`;
-      snapshot(`${s.name} rilancia a ${euro(to)}${rs[4] ? " ed è all-in" : ""}`, s.name);
+      snapshot(`${s.name} rilancia a ${euro(to)}${rs[4] ? " ed è all-in" : ""}`, s.name, decision);
       continue;
     }
 

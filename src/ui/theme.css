@@ -396,6 +396,7 @@ input[type="date"] {
 .rp-controls { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
 .rp-step { flex: 1; text-align: center; }
 .rp-text { font-size: 1rem; min-height: 1.5rem; }
+.rp-odds { margin-bottom: 0.15rem; }
 .rp-arrow { font-size: 1.3rem; width: 3rem; height: 3rem; border-radius: 50%; }
 @media (max-width: 600px) {
   .rp-table { aspect-ratio: 4 / 5; }

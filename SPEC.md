@@ -347,6 +347,12 @@ Il replay rilegge il testo originale con le stesse espressioni del parser (4.3) 
 
 Le carte degli avversari note dal riepilogo restano coperte fino allo showdown, salvo l'interruttore «Mostra tutte le carte».
 
+**Decisioni dell'hero.** Ai passi in cui l'hero fa fold, check, call, bet o raise (i blind no), sotto la descrizione compare una riga con i numeri calcolati sullo stato **prima** della sua azione, es. «Da chiamare €0,12 · pot odds 25% · equity 38% (+EV) · SPR 4,2». Ogni sigla ha il suo tooltip nel glossario.
+- **Da chiamare:** puntata più alta − puntata dell'hero, al massimo il suo stack. Con 0 (può fare check) non compaiono né da chiamare né pot odds.
+- **Pot odds:** `da chiamare / (piatto + puntate + da chiamare)`.
+- **SPR:** `stack effettivo / piatto` all'inizio della strada, dal flop, mostrato alla prima decisione dell'hero in quella strada. Stack effettivo: il minore tra lo stack dell'hero e il maggiore degli avversari ancora in mano.
+- **Equity:** solo se resta **un solo avversario** e le sue carte sono note (mostrate allo showdown); esatta come in 6.11, con il board noto a quel passo. Dal flop si calcola subito; preflop (1.712.304 board) nel Web Worker dell'all-in EV, con «in calcolo…» nel frattempo. Con qualcosa da chiamare si aggiunge **+EV** se `equity ≥ pot odds`, altrimenti **−EV** (solo pot odds dirette, senza implied odds).
+
 **Invarianti** (testati su tutte le mani delle fixture):
 - a ogni passo, `Σ stack + Σ puntate + piatto + rake prelevato` = totale iniziale;
 - all'ultimo passo il piatto è 0, il rake è quello della mano e ogni stack = stack iniziale + netto.
