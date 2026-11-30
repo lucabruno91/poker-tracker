@@ -1,12 +1,15 @@
 import { HAND_TAGS, type Hand, type HandNote, type HandTag, type Position } from "../types";
 import { POSITION_ORDER } from "./byPosition";
 import { handStats } from "./handStats";
+import { decisionOutcomeOfHand, type DecisionOutcome, type SpotKind } from "./preflopDecisions";
 import { compareHandIds } from "./sessions";
 import { GRID_ORDER, handClass } from "./startingHands";
 
 export type HandKind = "showdown" | "allin" | "vpip";
 export type HandResult = "won" | "lost";
 export type HandSort = "recent" | "pot" | "worst" | "best";
+/** Mani con una decisione in uno spot da solver ("solver"), o con quell'esito (il peggiore della mano). */
+export type PreflopFilter = "solver" | DecisionOutcome;
 
 export interface HandFilter {
   position?: Position;
@@ -16,6 +19,10 @@ export interface HandFilter {
   cards?: string;
   /** Solo le mani con questo tag, o con un tag/nota qualsiasi ("any"). */
   tag?: HandTag | "any";
+  /** Confronto con le tabelle da solver (SPEC §6.15). */
+  preflop?: PreflopFilter;
+  /** Solo le decisioni di questo tipo di spot (con `preflop`, altrimenti vale «solver»). */
+  spot?: SpotKind;
   sort: HandSort;
 }
 
@@ -82,6 +89,11 @@ export function filterHands(
       if (!n) continue;
       if (f.tag === "any" ? n.tags.length === 0 && !n.note : !n.tags.includes(f.tag)) continue;
     }
+    if (f.preflop || f.spot) {
+      const outcome = decisionOutcomeOfHand(h, hero, f.spot);
+      if (!outcome) continue;
+      if (f.preflop && f.preflop !== "solver" && outcome !== f.preflop) continue;
+    }
     out.push(h);
   }
   const bb = (h: Hand) => (h.net[hero] ?? 0) / h.bb;
@@ -97,6 +109,19 @@ export function filterHands(
 const KINDS: HandKind[] = ["showdown", "allin", "vpip"];
 const SORTS: HandSort[] = ["recent", "pot", "worst", "best"];
 
+/** Valori di `preflop` e `spot` nell'URL. */
+const PREFLOP_URL: Record<PreflopFilter, string> = { solver: "solver", inline: "in-linea", mixed: "miste", deviation: "deviazioni" };
+const SPOT_URL: Record<SpotKind, string> = { open: "apertura", limp: "limp", facing: "rilancio", react3: "3bet" };
+const fromUrl = <K extends string>(map: Record<K, string>, v: string | null): K | undefined =>
+  (Object.keys(map) as K[]).find((k) => map[k] === v);
+
+const PREFLOP_TEXT: Record<PreflopFilter, string> = {
+  solver: "spot da solver", inline: "preflop in linea", mixed: "preflop miste", deviation: "deviazioni preflop",
+};
+const SPOT_TEXT: Record<SpotKind, string> = {
+  open: "apertura", limp: "BB contro limp", facing: "contro un rilancio", react3: "SB contro 3-bet",
+};
+
 const KIND_TEXT: Record<HandKind, string> = { showdown: "allo showdown", allin: "con un all-in", vpip: "giocate" };
 const SORT_TEXT: Record<HandSort, string> = {
   recent: "", pot: "per piatto", worst: "per perdite", best: "per vincite",
@@ -110,11 +135,13 @@ export function describeHandFilter(f: HandFilter): string {
   if (f.result) parts.push(f.result === "won" ? "vinte" : "perse");
   if (f.cards) parts.push(`carte ${f.cards}`);
   if (f.tag) parts.push(f.tag === "any" ? "con tag o nota" : `tag «${HAND_TAGS[f.tag]}»`);
+  if (f.preflop) parts.push(PREFLOP_TEXT[f.preflop]);
+  if (f.spot) parts.push(`spot ${SPOT_TEXT[f.spot]}`);
   if (SORT_TEXT[f.sort]) parts.push(`ordinate ${SORT_TEXT[f.sort]}`);
   return parts.join(", ");
 }
 
-/** Filtro letto dalla query dell'URL (`pos`, `tipo`, `esito`, `carte`, `ordina`). */
+/** Filtro letto dalla query dell'URL (`pos`, `tipo`, `esito`, `carte`, `tag`, `preflop`, `spot`, `ordina`). */
 export function parseHandQuery(query: string): HandFilter {
   const p = new URLSearchParams(query);
   const f: HandFilter = { sort: "recent" };
@@ -130,6 +157,10 @@ export function parseHandQuery(query: string): HandFilter {
   const tag = p.get("tag");
   if (tag === "qualsiasi") f.tag = "any";
   else if (tag && Object.hasOwn(HAND_TAGS, tag)) f.tag = tag as HandTag;
+  const preflop = fromUrl(PREFLOP_URL, p.get("preflop"));
+  if (preflop) f.preflop = preflop;
+  const spot = fromUrl(SPOT_URL, p.get("spot"));
+  if (spot) f.spot = spot;
   const sort = p.get("ordina");
   if (sort && (SORTS as string[]).includes(sort)) f.sort = sort as HandSort;
   return f;
@@ -143,6 +174,8 @@ export function handQuery(f: HandFilter, page = 1): string {
   if (f.result) p.set("esito", f.result === "won" ? "vinte" : "perse");
   if (f.cards) p.set("carte", f.cards);
   if (f.tag) p.set("tag", f.tag === "any" ? "qualsiasi" : f.tag);
+  if (f.preflop) p.set("preflop", PREFLOP_URL[f.preflop]);
+  if (f.spot) p.set("spot", SPOT_URL[f.spot]);
   if (f.sort !== "recent") p.set("ordina", f.sort);
   if (page > 1) p.set("pagina", String(page));
   return p.toString();
