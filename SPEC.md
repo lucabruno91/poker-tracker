@@ -374,6 +374,8 @@ Nei piatti multiway conta tutto il netto dell'hero, anche la parte vinta o persa
 
 Nella lista Avversari la colonna «Tuo risultato» è ordinabile dal migliore al peggiore; chi non ha mani contro l'hero mostra «—» e va in fondo.
 
+Le stesse mani si aprono nella lista Mani con il filtro «contro» (`#/mani?contro=<nome>`): dal valore «Tuo risultato» della lista Avversari e dal link «Vedi le N mani» del riquadro «Contro di te». La lista rispetta i filtri di periodo e stake (6.10), il riquadro no: con un filtro attivo le mani nella lista possono essere meno.
+
 ### 6.14 Calendario e settimane
 
 Funzioni pure in `src/stats/calendar.ts`, sulle sessioni filtrate (6.10):
@@ -454,7 +456,7 @@ Schermate:
 4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta, con «auto: <etichetta>» quando l'automatica è diversa (6.6; il tooltip ne spiega il motivo). Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
-   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`.
+   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`. Avversario (6.13): `contro=<nome>`, mostrato sopra i filtri come «Contro: <nome> ✕».
    - Ordinamento: più recenti, piatto più grande (in bb), perdite o vincite maggiori.
    - Paginazione da 50.
    - I filtri restano nell'URL. Cliccando una riga si apre la mano e, da lì, «mano precedente / successiva» segue la stessa lista.

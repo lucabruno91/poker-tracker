@@ -1,6 +1,7 @@
 import { HAND_TAGS, type Hand, type HandNote, type HandTag, type Position } from "../types";
 import { POSITION_ORDER } from "./byPosition";
 import { handStats } from "./handStats";
+import { vpipPlayers } from "./headToHead";
 import { decisionOutcomeOfHand, type DecisionOutcome, type SpotKind } from "./preflopDecisions";
 import { compareHandIds } from "./sessions";
 import { GRID_ORDER, handClass } from "./startingHands";
@@ -23,6 +24,8 @@ export interface HandFilter {
   preflop?: PreflopFilter;
   /** Solo le decisioni di questo tipo di spot (con `preflop`, altrimenti vale «solver»). */
   spot?: SpotKind;
+  /** Solo le mani giocate contro questo avversario: lui e l'hero entrambi VPIP (SPEC §6.13). */
+  opponent?: string;
   sort: HandSort;
 }
 
@@ -94,6 +97,10 @@ export function filterHands(
       if (!outcome) continue;
       if (f.preflop && f.preflop !== "solver" && outcome !== f.preflop) continue;
     }
+    if (f.opponent) {
+      const vpip = vpipPlayers(h);
+      if (f.opponent === hero || !vpip.includes(hero) || !vpip.includes(f.opponent)) continue;
+    }
     out.push(h);
   }
   const bb = (h: Hand) => (h.net[hero] ?? 0) / h.bb;
@@ -137,11 +144,12 @@ export function describeHandFilter(f: HandFilter): string {
   if (f.tag) parts.push(f.tag === "any" ? "con tag o nota" : `tag «${HAND_TAGS[f.tag]}»`);
   if (f.preflop) parts.push(PREFLOP_TEXT[f.preflop]);
   if (f.spot) parts.push(`spot ${SPOT_TEXT[f.spot]}`);
+  if (f.opponent) parts.push(`contro ${f.opponent}`);
   if (SORT_TEXT[f.sort]) parts.push(`ordinate ${SORT_TEXT[f.sort]}`);
   return parts.join(", ");
 }
 
-/** Filtro letto dalla query dell'URL (`pos`, `tipo`, `esito`, `carte`, `tag`, `preflop`, `spot`, `ordina`). */
+/** Filtro letto dalla query dell'URL (`pos`, `tipo`, `esito`, `carte`, `tag`, `preflop`, `spot`, `contro`, `ordina`). */
 export function parseHandQuery(query: string): HandFilter {
   const p = new URLSearchParams(query);
   const f: HandFilter = { sort: "recent" };
@@ -161,6 +169,8 @@ export function parseHandQuery(query: string): HandFilter {
   if (preflop) f.preflop = preflop;
   const spot = fromUrl(SPOT_URL, p.get("spot"));
   if (spot) f.spot = spot;
+  const opponent = p.get("contro");
+  if (opponent) f.opponent = opponent;
   const sort = p.get("ordina");
   if (sort && (SORTS as string[]).includes(sort)) f.sort = sort as HandSort;
   return f;
@@ -176,6 +186,7 @@ export function handQuery(f: HandFilter, page = 1): string {
   if (f.tag) p.set("tag", f.tag === "any" ? "qualsiasi" : f.tag);
   if (f.preflop) p.set("preflop", PREFLOP_URL[f.preflop]);
   if (f.spot) p.set("spot", SPOT_URL[f.spot]);
+  if (f.opponent) p.set("contro", f.opponent);
   if (f.sort !== "recent") p.set("ordina", f.sort);
   if (page > 1) p.set("pagina", String(page));
   return p.toString();

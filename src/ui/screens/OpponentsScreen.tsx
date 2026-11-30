@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { displayStats } from "../../stats/aggregate";
+import { handQuery } from "../../stats/handFilters";
 import { headToHeadAll, type HeadToHead } from "../../stats/headToHead";
 import { AutoLabelHint, LabelBadge, signClass } from "../components";
 import { formatBb, formatDate } from "../format";
@@ -96,7 +97,19 @@ export function OpponentsScreen({ data }: { data: AppData }) {
                   <td className="num">
                     {pct(stats.vpip.value)}/{pct(stats.pfr.value)}
                   </td>
-                  <td className={`num ${vs ? signClass(vs.netBb) : ""}`}>{vs ? formatBb(vs.netBb) : "—"}</td>
+                  <td className={`num ${vs ? signClass(vs.netBb) : ""}`}>
+                    {vs ? (
+                      <a
+                        href={href.hands(handQuery({ sort: "recent", opponent: p.name }))}
+                        className={signClass(vs.netBb)}
+                        aria-label={`${formatBb(vs.netBb)} in ${vs.hands} ${vs.hands === 1 ? "mano" : "mani"} contro ${p.name}: apri le mani`}
+                      >
+                        {formatBb(vs.netBb)}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                   <td>
                     <LabelBadge info={label} />
                     <AutoLabelHint info={label} />

@@ -71,6 +71,17 @@ export function HandsScreen({ data, query }: { data: AppData; query: string }) {
       <FilterBar data={data} state={filterState} />
 
       <div className="card filter-bar" role="group" aria-label="Filtri della lista">
+        {f.opponent && (
+          <div className="row" style={{ marginBottom: "0.5rem" }}>
+            <span>
+              Contro: <a href={href.opponent(f.opponent)}>{f.opponent}</a>
+            </span>
+            <button type="button" aria-label={`Togli il filtro contro ${f.opponent}`} onClick={() => update({ opponent: undefined })}>
+              ✕
+            </button>
+            <span className="small muted">mani in cui avete messo entrambi soldi volontariamente preflop</span>
+          </div>
+        )}
         <div className="row">
           <label htmlFor="hf-pos">Posizione</label>
           <select id="hf-pos" value={f.position ?? ""} onChange={(e) => update({ position: (e.target.value || undefined) as Position | undefined })}>
