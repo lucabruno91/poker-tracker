@@ -557,7 +557,7 @@ Per cinque avversari, `fixtures/reference.json` contiene `hands`, `vpip`, `pfr`,
 4. **M4 — Avversari.** Elenco, dettaglio, etichette e note, etichetta automatica, import delle etichette di Claude, dati iniziali della sezione 10.
 5. **M5 — Esportazione per Claude** e visualizzazione della singola mano.
 6. **Fatto dopo M5:** statistiche per posizione (6.7), risultati per mano iniziale (6.8), linee showdown (6.9), filtri per periodo e stake (6.10), serate multi-tavolo (6.3).
-7. **Dopo:** linea «all-in EV», tavoli Zoom.
+7. **Dopo:** tavoli Zoom.
 8. **M7 — Modulo teoria** (sezione 15): porting delle voci e dello stato di studio, import dei progressi dall'app di studio, test della sezione 15.6 verdi.
 
 Ogni milestone si chiude con: test verdi, build senza errori di TypeScript, prova manuale con le fixture.
