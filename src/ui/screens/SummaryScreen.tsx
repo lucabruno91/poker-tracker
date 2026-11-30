@@ -263,7 +263,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
           {hero && (
             <section className="card">
               <h2 style={{ marginTop: 0 }}>Per posizione</h2>
-              <PositionTable hands={heroHands} hero={hero} />
+              <PositionTable hands={heroHands} player={hero} />
             </section>
           )}
 

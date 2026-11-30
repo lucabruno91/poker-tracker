@@ -13,22 +13,25 @@ export interface PositionResult {
 }
 
 /**
- * Contatori e risultato dell'hero per posizione (SPEC §6.4), nell'ordine di
- * azione. Le posizioni senza mani non compaiono. Funzione pura.
+ * Contatori e risultato di un giocatore (hero o avversario) per posizione
+ * (SPEC §6.7), nell'ordine di azione. Il risultato viene da `net`, noto per
+ * tutti i giocatori anche senza le loro carte. Le posizioni senza mani non
+ * compaiono. Funzione pura.
  */
-export function heroByPosition(hands: Iterable<Hand>, hero: string): PositionResult[] {
+export function playerByPosition(hands: Iterable<Hand>, player: string): PositionResult[] {
   const map = new Map<Position, PositionResult>();
   for (const h of hands) {
-    const position = h.positions[hero];
-    const stats = handStats(h)[hero];
-    if (!position || !stats) continue;
+    const position = h.positions[player];
+    if (!position) continue;
+    const stats = handStats(h)[player];
+    if (!stats) continue;
     let row = map.get(position);
     if (!row) {
       row = { position, counters: emptyCounters(), netBb: 0 };
       map.set(position, row);
     }
     addInto(row.counters, stats);
-    row.netBb += (h.net[hero] ?? 0) / h.bb;
+    row.netBb += (h.net[player] ?? 0) / h.bb;
   }
   return POSITION_ORDER.flatMap((p) => {
     const row = map.get(p);

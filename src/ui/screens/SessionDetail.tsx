@@ -119,7 +119,7 @@ function SessionView({ data, session }: { data: AppData; session: Session }) {
 
       <section className="card">
         <h2 style={{ marginTop: 0 }}>Per posizione</h2>
-        <PositionTable hands={hands} hero={hero} />
+        <PositionTable hands={hands} player={hero} />
       </section>
 
       <section className="card">

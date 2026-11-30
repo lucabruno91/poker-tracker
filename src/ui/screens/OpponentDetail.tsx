@@ -7,6 +7,7 @@ import { LABELS, type Label } from "../../types";
 import { Cards, Kpi, LabelBadge, Money, signClass, StatsGrid } from "../components";
 import { formatBb, formatDate } from "../format";
 import { href } from "../router";
+import { PositionTable } from "../PositionTable";
 import { db, labelFor, usePlayers, type AppData } from "../data";
 import { TERM_GLOSSARY } from "../glossary";
 import { Term } from "../Term";
@@ -80,6 +81,10 @@ export function OpponentDetail({ data, name }: { data: AppData; name: string }) 
           <section className="card">
             <h2 style={{ marginTop: 0 }}>Statistiche</h2>
             <StatsGrid counters={player.counters} />
+          </section>
+          <section className="card">
+            <h2 style={{ marginTop: 0 }}>Per posizione</h2>
+            <PositionTable hands={data.hands} player={name} />
           </section>
         </>
       )}
