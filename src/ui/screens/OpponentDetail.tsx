@@ -5,6 +5,8 @@ import { shownCards } from "../../stats/players";
 import { compareHandIds } from "../../stats/sessions";
 import { LABELS, type Label } from "../../types";
 import { Cards, Kpi, LabelBadge, Money, signClass, StatsGrid } from "../components";
+import { LABEL_THEORY } from "../../theory/statLinks";
+import { TheoryLinks } from "../TheoryLinks";
 import { formatBb, formatDate } from "../format";
 import { href } from "../router";
 import { PositionTable } from "../PositionTable";
@@ -69,6 +71,11 @@ export function OpponentDetail({ data, name }: { data: AppData; name: string }) 
       <h1>
         {name} <LabelBadge info={label} />
       </h1>
+      {label.label && (
+        <p className="small">
+          <TheoryLinks ids={[LABEL_THEORY[label.label]]} prefix="Table Score" />
+        </p>
+      )}
 
       {player && (
         <>

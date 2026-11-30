@@ -13,6 +13,8 @@ import type { Hand } from "../types";
 import { POSITION_GLOSSARY } from "./glossary";
 import { href } from "./router";
 import { Term } from "./Term";
+import { spotTheory } from "../theory/statLinks";
+import { TheoryLinks } from "./TheoryLinks";
 
 /** Quota in % intera: «12%». */
 const share = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
@@ -50,6 +52,7 @@ export function PreflopSolverTable({ hands, hero }: { hands: Hand[]; hero: strin
             <th className="num">In linea</th>
             <th className="num">Miste</th>
             <th className="num">Deviazioni</th>
+            <th>Teoria</th>
           </tr>
         </thead>
         <tbody>
@@ -72,6 +75,9 @@ export function PreflopSolverTable({ hands, hero }: { hands: Hand[]; hero: strin
                 <CountLink n={r.deviation} row={r} preflop="deviation" label="Deviazioni" />
                 <span className="muted small"> ({share(r.deviation, r.hands)})</span>
               </td>
+              <td className="small">
+                <TheoryLinks ids={spotTheory(r)} prefix="Voci" />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -86,6 +92,7 @@ export function PreflopSolverTable({ hands, hero }: { hands: Hand[]; hero: strin
             <td className="num">
               {total.deviation} <span className="muted small">({share(total.deviation, total.hands)})</span>
             </td>
+            <td />
           </tr>
         </tfoot>
       </table>
@@ -106,6 +113,12 @@ export function PreflopDecisionLines({ hand, hero }: { hand: Hand; hero: string 
           <a href={href.preflop(preflopQuery({ mode: d.spot.mode, scenario: d.spot.key, hand: d.hand }))}>
             Vedi la griglia
           </a>
+          {spotTheory(d.spot).length > 0 && (
+            <>
+              {" · "}
+              <TheoryLinks ids={spotTheory(d.spot)} prefix="Teoria" />
+            </>
+          )}
         </p>
       ))}
     </div>
