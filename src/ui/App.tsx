@@ -44,7 +44,7 @@ export function App() {
 function Screen({ route, data }: { route: Route; data: ReturnType<typeof useAppData> }) {
   switch (route.name) {
     case "import": return <ImportScreen />;
-    case "sessions": return <SessionsScreen data={data} />;
+    case "sessions": return <SessionsScreen data={data} query={route.query} />;
     case "session": return <SessionDetail data={data} id={route.id} />;
     case "opponents": return <OpponentsScreen data={data} />;
     case "opponent": return <OpponentDetail data={data} name={route.player} />;

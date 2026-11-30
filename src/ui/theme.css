@@ -229,6 +229,41 @@ input[type="date"] {
 .evening > .table-wrap { padding: 0.5rem 1.25rem 1rem; }
 .evening-date { font-weight: 600; }
 
+/* --- Calendario delle sessioni */
+.cal-head { margin-bottom: 0.75rem; }
+.cal-title { margin: 0; min-width: 9.5rem; text-align: center; }
+.cal-grid { table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+.cal-grid th { text-align: center; border: 0; padding: 0.2rem 0; }
+.cal-grid td { border: 0; padding: 0; height: 3.4rem; }
+.cal-grid tbody tr:hover { background: none; }
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--ink-line);
+  border-radius: 6px;
+  color: var(--muted-text);
+  font-size: 0.8rem;
+  text-align: left;
+}
+.cal-day.today { border-color: var(--gold); }
+button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: pointer; }
+.cal-day.win { background: color-mix(in srgb, var(--clear) 28%, transparent); border-color: var(--clear); }
+.cal-day.loss { background: color-mix(in srgb, var(--red) 30%, transparent); border-color: var(--red); }
+.cal-day.even { background: var(--ink-line); }
+.cal-day[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 1px; }
+.cal-bb { align-self: flex-end; font-size: 0.75rem; }
+.cal-week-sel { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+@media (max-width: 600px) {
+  .cal-grid { border-spacing: 2px; }
+  .cal-grid td { height: 2.8rem; }
+  .cal-day { padding: 0.15rem 0.2rem; }
+  .cal-bb { font-size: 0.62rem; }
+}
+
 /* --- Import */
 .dropzone {
   border: 2px dashed #3a444e;
