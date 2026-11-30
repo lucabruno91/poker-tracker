@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { saveUserProfile } from "../../db/profiles";
+import { handQuery } from "../../stats/handFilters";
 import { headToHead } from "../../stats/headToHead";
 import { shownCards } from "../../stats/players";
 import { compareHandIds } from "../../stats/sessions";
@@ -117,6 +118,12 @@ export function OpponentDetail({ data, name }: { data: AppData; name: string }) 
                 <Kpi label="Showdown" value={vsHero.showdowns} />
                 <Kpi label="Tuo risultato allo showdown" value={formatBb(vsHero.showdownBb)} cls={signClass(vsHero.showdownBb)} />
               </div>
+              <p className="small" style={{ marginTop: 0 }}>
+                <a href={href.hands(handQuery({ sort: "recent", opponent: name }))}>
+                  Vedi {vsHero.hands === 1 ? "la mano" : `le ${vsHero.hands} mani`}
+                </a>{" "}
+                <span className="muted">(nella lista valgono i filtri di periodo e stake)</span>
+              </p>
               <p className="small muted" style={{ marginBottom: 0 }}>
                 {vsHero.multiway === 0
                   ? "Nessuna mano con altri giocatori VPIP: il risultato è tutto contro di lui."
