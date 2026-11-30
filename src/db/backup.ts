@@ -1,10 +1,10 @@
 import type { Hand, HandNote, PlayerProfile, Session } from "../types";
-import type { PokerDB, Setting } from "./schema";
+import type { PokerDB, Setting, StudyRow } from "./schema";
 import { recomputeAllSessions } from "./sessionsStore";
 
-/** v2 aggiunge `handNotes`; i backup v1 si possono ancora importare. */
-export const BACKUP_VERSION = 2;
-const SUPPORTED_VERSIONS = [1, 2];
+/** v2 aggiunge `handNotes`, v3 `study`; i backup precedenti si possono ancora importare. */
+export const BACKUP_VERSION = 3;
+const SUPPORTED_VERSIONS = [1, 2, 3];
 
 export interface Backup {
   version: number;
@@ -15,6 +15,8 @@ export interface Backup {
   settings: Setting[];
   /** Segnalibri e note sulle mani (assente nei backup v1). */
   handNotes: HandNote[];
+  /** Stato di studio degli argomenti della teoria (assente prima della v3). */
+  study: StudyRow[];
 }
 
 export async function exportBackup(database: PokerDB): Promise<Backup> {
@@ -26,6 +28,7 @@ export async function exportBackup(database: PokerDB): Promise<Backup> {
     profiles: await database.profiles.toArray(),
     settings: await database.settings.toArray(),
     handNotes: await database.handNotes.toArray(),
+    study: await database.study.toArray(),
   };
 }
 
@@ -49,13 +52,18 @@ export function parseBackup(json: string): Backup {
     if (!Array.isArray(data[key])) throw new Error(`Backup incompleto: manca "${key}".`);
   }
   if (data.version >= 2 && !Array.isArray(data.handNotes)) throw new Error('Backup incompleto: manca "handNotes".');
-  return { ...(data as unknown as Backup), handNotes: Array.isArray(data.handNotes) ? (data.handNotes as HandNote[]) : [] };
+  if (data.version >= 3 && !Array.isArray(data.study)) throw new Error('Backup incompleto: manca "study".');
+  return {
+    ...(data as unknown as Backup),
+    handNotes: Array.isArray(data.handNotes) ? (data.handNotes as HandNote[]) : [],
+    study: Array.isArray(data.study) ? (data.study as StudyRow[]) : [],
+  };
 }
 
 export type RestoreMode = "replace" | "merge";
 
 export async function restoreBackup(database: PokerDB, backup: Backup, mode: RestoreMode): Promise<void> {
-  const tables = [database.hands, database.sessions, database.profiles, database.settings, database.handNotes];
+  const tables = [database.hands, database.sessions, database.profiles, database.settings, database.handNotes, database.study];
   await database.transaction("rw", tables, async () => {
     if (mode === "replace") {
       await Promise.all(tables.map((t) => t.clear()));
@@ -64,6 +72,7 @@ export async function restoreBackup(database: PokerDB, backup: Backup, mode: Res
       await database.profiles.bulkPut(backup.profiles);
       await database.settings.bulkPut(backup.settings);
       await database.handNotes.bulkPut(backup.handNotes);
+      await database.study.bulkPut(backup.study);
       return;
     }
     // Unione: mani deduplicate per ID; profili e impostazioni attuali hanno la
@@ -81,6 +90,10 @@ export async function restoreBackup(database: PokerDB, backup: Backup, mode: Res
       const current = await database.handNotes.get(n.handId);
       if (!current || current.updatedAt < n.updatedAt) await database.handNotes.put(n);
     }
+    // Stato di studio: come le impostazioni, vince quello attuale.
+    for (const s of backup.study) {
+      if (!(await database.study.get(s.topicId))) await database.study.put(s);
+    }
     for (const s of backup.sessions) {
       const current = await database.sessions.get(s.id);
       if (!current) await database.sessions.put(s);
@@ -91,7 +104,7 @@ export async function restoreBackup(database: PokerDB, backup: Backup, mode: Res
 }
 
 export async function clearAllData(database: PokerDB): Promise<void> {
-  const tables = [database.hands, database.sessions, database.profiles, database.settings, database.handNotes];
+  const tables = [database.hands, database.sessions, database.profiles, database.settings, database.handNotes, database.study];
   await database.transaction("rw", tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
   });

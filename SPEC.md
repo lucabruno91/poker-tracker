@@ -381,7 +381,7 @@ Funzioni pure in `src/stats/calendar.ts`, sulle sessioni filtrate (6.10):
 
 ## 7. Persistenza
 
-Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
+Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 3:
 
 | Tabella | Chiave | Contenuto |
 |---|---|---|
@@ -390,9 +390,10 @@ Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
 | `profiles` | `name` | etichetta e nota dell'utente, etichetta e nota di Claude |
 | `settings` | `key` | `heroName`, `theme` (tema: `auto`, `dark`, `light`), preferenze di visualizzazione |
 | `handNotes` | `handId` | segnalibri di studio (tag: «Da rivedere», «Errore», «Cooler», «Bluff», «Ben giocata») e nota libera di una mano; aggiunta nella versione 2 del database, senza migrazione dei dati esistenti |
+| `study` | `topicId` | stato di studio (`todo`, `studying`, `clear`) e nota di un argomento della teoria (sezione 15.4); aggiunta nella versione 3, senza migrazione |
 
 - **Import idempotente**: reimportare lo stesso file non cambia nulla (dedup per hand ID, sessioni ricalcolate).
-- **Backup**: esporta un JSON `{ version, exportedAt, hands, sessions, profiles, settings, handNotes }` (versione 2; i backup versione 1, senza `handNotes`, si importano ancora; nell'unione vince la nota più recente); l'import del backup sostituisce o unisce (chiedere all'utente).
+- **Backup**: esporta un JSON `{ version, exportedAt, hands, sessions, profiles, settings, handNotes, study }` (versione 3; i backup versione 1 e 2, senza `handNotes` o `study`, si importano ancora; nell'unione vince la nota più recente e, per lo stato di studio, quello attuale); l'import del backup sostituisce o unisce (chiedere all'utente).
 - Avviso nell'interfaccia: i dati restano solo in questo browser; fare il backup periodicamente.
 - Se lo spazio lo richiedesse in futuro, `raw` si può comprimere; non serve per ora (una mano occupa circa 1–2 KB).
 
@@ -437,7 +438,8 @@ Schermate:
 6. **Mano**: sotto il replayer, i tag di studio (pulsanti attiva/disattiva, salvati subito) e una nota libera. Nella lista Mani le mani annotate hanno un segno ✎ e c'è il filtro «Tag» (un tag preciso o «con un tag o una nota»).
    Replay grafico passo per passo (6.12) su un tavolo ovale con l'hero in basso. Si va avanti e indietro con ◀ ▶ o con le frecce della tastiera (Home/End per inizio e fine). «▶ Riproduci» fa avanzare da solo un passo alla volta: lenta 2 s, normale 1 s, veloce 0,5 s, con partenza lenta se il sistema chiede di ridurre il movimento. Si ferma all'ultimo passo, riparte dall'inizio se avviata alla fine, si avvia e ferma anche con la barra spaziatrice e si interrompe cambiando mano. Sotto, i giocatori con i risultati e il testo originale con le azioni evidenziate per strada, più il pulsante «Copia».
 7. **Preflop** — le tabelle preflop a 100bb del modulo della sezione 13 (`PreflopView`), all'indirizzo `#/preflop`. Non dipendono dalle mani importate.
-8. **Impostazioni** — nome dell'hero, tema, backup ed eliminazione dei dati.
+8. **Teoria** — le voci di teoria del modulo della sezione 15 (`TheoryView`), all'indirizzo `#/teoria`; `#/teoria/<id>` apre la voce `<id>` e ci scorre sopra.
+9. **Impostazioni** — nome dell'hero, tema, backup, import dei progressi di studio (15.4) ed eliminazione dei dati.
 
 Accessibilità: tutti i controlli raggiungibili da tastiera, `aria-label` sugli elementi solo icona, contrasto sufficiente su entrambi i temi.
 
@@ -556,6 +558,7 @@ Per cinque avversari, `fixtures/reference.json` contiene `hands`, `vpip`, `pfr`,
 5. **M5 — Esportazione per Claude** e visualizzazione della singola mano.
 6. **Fatto dopo M5:** statistiche per posizione (6.7), risultati per mano iniziale (6.8), linee showdown (6.9), filtri per periodo e stake (6.10), serate multi-tavolo (6.3).
 7. **Dopo:** linea «all-in EV», tavoli Zoom.
+8. **M7 — Modulo teoria** (sezione 15): porting delle voci e dello stato di studio, import dei progressi dall'app di studio, test della sezione 15.6 verdi.
 
 Ogni milestone si chiude con: test verdi, build senza errori di TypeScript, prova manuale con le fixture.
 
@@ -645,3 +648,72 @@ In più, per ogni tabella con frequenze miste: per ogni mano `r + l ≤ 100`.
 - Commit piccoli, un argomento per commit, messaggio in italiano all'imperativo («Aggiungi calcolo delle ricariche»).
 - Ogni bug trovato su una mano reale diventa una fixture minima con un test.
 - Nessuna dipendenza che faccia richieste di rete a runtime.
+
+## 15. Modulo teoria (porting dall'app di studio)
+
+Il modulo teoria arriva da `reference/poker_cash_coach.jsx`, come il preflop. Contiene 61 voci di teoria scritte in italiano, collegate agli argomenti della mappa di studio del corso. Come per il preflop: stile in **CSS Modules**, niente Tailwind.
+
+### 15.1 Struttura
+
+```
+src/theory/
+├─ data.ts              ← THEORY (voci) e MAP (macroaree, moduli, argomenti)
+├─ links.ts             ← funzioni pure: collegamenti voce ↔ argomenti, stato complessivo, ricerca
+├─ TheoryView.tsx
+├─ TheoryView.module.css
+└─ theory.test.ts
+```
+
+### 15.2 Dati da portare (senza modificare i testi)
+
+- `THEORY`: array di voci `{ id, title, modulo, body: string[], esempio?: string }`.
+- `MAP`: array di macroaree `{ id, title, color, modules: [{ id, title, topics: [{ id, label, entries?: string[] }] }] }`. `entries` contiene gli `id` delle voci collegate all'argomento.
+- `STATUS_ORDER = ["todo", "studying", "clear"]`, `STATUS_LABEL = { todo: "Da fare", studying: "In studio", clear: "Chiaro" }`.
+
+```ts
+type Status = "todo" | "studying" | "clear";
+interface TheoryEntry { id: string; title: string; modulo: string; body: string[]; esempio?: string }
+interface Topic { id: string; label: string; entries?: string[] }
+interface Module { id: string; title: string; topics: Topic[] }
+interface Area { id: string; title: string; color: string; modules: Module[] }
+```
+
+I testi usano la tipografia italiana: virgolette «», apostrofo ’ nei testi mostrati, decimali con la virgola. Non vanno «normalizzati».
+
+### 15.3 Logica (`links.ts`, funzioni pure)
+
+- `entryInfo(map)`: per ogni voce, la macroarea e l'elenco degli argomenti che la citano. Una voce può essere collegata a più argomenti (`p-bb-pol` è citata da 4 argomenti) e un argomento può avere più voci (`r3-oop` ne ha 2).
+- `overallStatus(entryId, status)`: `"clear"` se tutti gli argomenti collegati sono chiari; `"studying"` se almeno uno non è «da fare»; altrimenti `"todo"`. Un argomento senza stato salvato vale `"todo"`.
+- `setEntryStatus(entryId, value)`: «Segna come» imposta lo stesso stato su **tutti** gli argomenti collegati alla voce.
+- `matches(entry, query)`: ricerca senza distinzione di maiuscole su titolo, paragrafi ed esempio.
+- `comingSoon(map)`: macroaree con argomenti senza voci collegate. Oggi è vuoto: la sezione «In preparazione» deve comparire solo se non è vuota.
+
+### 15.4 Persistenza
+
+Nuova tabella Dexie `study`, chiave `topicId`, valori `{ status: Status, note?: string }`. Va inclusa nel backup JSON (sezione 7).
+
+Importazione dei progressi dall'app di studio: un file JSON `{ status: { [topicId]: Status }, notes: { [topicId]: string } }`, lo stesso formato che l'app di studio salva oggi. L'import unisce: per ogni argomento vince il valore importato.
+
+### 15.5 Interfaccia
+
+- **Ricerca** in alto: «Cerca un concetto (per esempio MDF, squeeze, blocker)…». Con una ricerca attiva, le voci trovate si aprono tutte.
+- **Voci raggruppate per macroarea**, nell'ordine di `MAP`. Ogni gruppo ha un titolo sottolineato con il colore della macroarea: m1 `#3E6353`, m2 `#C9A24B`, m3 `#7B6BB5`, m4 `#B5534F`.
+- **Ogni voce è una scheda «carta»:** sfondo `#F1E8D6`, testo `#241F16`. Intestazione con il modulo (maiuscoletto, mono, colore `#8A8375`), il titolo (Fraunces) e un pallino di stato: vuoto per «da fare», `#C9A24B` per «in studio», `#6FA386` per «chiaro». Toccando l'intestazione si apre e si chiude.
+- **Voce aperta:** paragrafi con interlinea 1,65; se c'è un esempio, riquadro con sfondo `#E4D9C0` ed etichetta «Esempio ·» in `#8C3A3A`; in fondo i tre pulsanti «Segna come»: Da fare, In studio, Chiaro.
+- **Ancore:** ogni scheda ha `id="entry-<id>"`. Il percorso `#teoria/<id>`, o l'equivalente nel router, apre la voce e ci scorre sopra. Serve per collegare le voci da altre parti della webapp, per esempio dal tracker.
+- **Accessibilità:** pulsanti con `aria-expanded`, ricerca con `aria-label`.
+
+La mappa di studio (vista per macroaree con lo stato di ogni argomento e le note) **non** fa parte di questo porting. Se servirà, sarà una tappa separata; i dati (`MAP` e tabella `study`) sono già pronti.
+
+### 15.6 Valori di riferimento per i test
+
+- 61 voci, `id` unici; 4 macroaree; 63 argomenti con `id` unici.
+- Argomenti per macroarea: m1 13, m2 19, m3 12, m4 19. Tutti collegati ad almeno una voce.
+- Voci per modulo: Fondamenti 13; Preflop · Unopened 3; Preflop · 3-bet 2; Preflop · Reazioni alle 3-bet 6; Preflop · Reazioni alle 4-bet 2; Preflop · Difesa del BB 4; Postflop · Accenni 7; Postflop · Albero di size 5; Analisi del tavolo · HUD 12; Analisi del tavolo · Table Score 7.
+- Ogni voce è citata da almeno un argomento, e ogni `entries` punta a una voce esistente.
+- 21 voci hanno un esempio.
+- Ogni paragrafo ha più di 40 caratteri e nessun testo contiene virgolette doppie dritte (`"`).
+- Ricerca: `donk` trova «Donk bet del BB» e «Donk bet e limp»; `geometrica` trova «Sizing postflop: piccolo, grande, overbet»; `commissione` trova «Rake».
+- `setEntryStatus("p-bb-pol", "clear")` imposta «clear» su 4 argomenti; dopo, `overallStatus("p-bb-pol")` vale «clear».
+- Con un solo argomento su due in «studying», lo stato complessivo è «studying».
+- `comingSoon(MAP)` è vuoto, quindi la sezione «In preparazione» non viene mostrata.

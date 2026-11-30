@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { Hand, HandNote, PlayerProfile, Session } from "../types";
+import type { Status } from "../theory/data";
 
 export type SettingValue = string | number | boolean | null;
 
@@ -8,12 +9,20 @@ export interface Setting {
   value: SettingValue;
 }
 
+/** Stato di studio e nota di un argomento della mappa del corso (SPEC §15.4). */
+export interface StudyRow {
+  topicId: string;
+  status: Status;
+  note?: string;
+}
+
 export class PokerDB extends Dexie {
   hands!: Table<Hand, string>;
   sessions!: Table<Session, string>;
   profiles!: Table<PlayerProfile, string>;
   settings!: Table<Setting, string>;
   handNotes!: Table<HandNote, string>;
+  study!: Table<StudyRow, string>;
 
   constructor(name = "poker-tracker") {
     super(name);
@@ -26,6 +35,10 @@ export class PokerDB extends Dexie {
     // v2: segnalibri e note sulle mani. Nessuna migrazione dei dati esistenti.
     this.version(2).stores({
       handNotes: "handId",
+    });
+    // v3: stato di studio degli argomenti della teoria. Nessuna migrazione.
+    this.version(3).stores({
+      study: "topicId",
     });
   }
 }

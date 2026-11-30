@@ -10,6 +10,7 @@ import { HandScreen } from "./screens/HandScreen";
 import { HandsScreen } from "./screens/HandsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { PreflopScreen } from "./screens/PreflopScreen";
+import { TheoryScreen } from "./screens/TheoryScreen";
 import { useThemeSync } from "./theme";
 import { UpdatePrompt } from "./UpdatePrompt";
 
@@ -19,6 +20,7 @@ const NAV: { text: string; link: string; match: Route["name"][] }[] = [
   { text: "Mani", link: href.hands(), match: ["hands", "hand"] },
   { text: "Avversari", link: href.opponents(), match: ["opponents", "opponent"] },
   { text: "Preflop", link: href.preflop(), match: ["preflop"] },
+  { text: "Teoria", link: href.theory(), match: ["theory"] },
   { text: "Importa", link: href.import(), match: ["import"] },
   { text: "Impostazioni", link: href.settings(), match: ["settings"] },
 ];
@@ -57,6 +59,7 @@ function Screen({ route, data }: { route: Route; data: ReturnType<typeof useAppD
     case "hands": return <HandsScreen data={data} query={route.query} />;
     case "hand": return <HandScreen data={data} id={route.id} from={route.from} />;
     case "preflop": return <PreflopScreen />;
+    case "theory": return <TheoryScreen id={route.id} />;
     case "settings": return <SettingsScreen data={data} />;
     default: return <SummaryScreen data={data} query={route.name === "summary" ? route.query : ""} />;
   }
