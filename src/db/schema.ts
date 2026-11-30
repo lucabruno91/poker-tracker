@@ -32,6 +32,8 @@ export class PokerDB extends Dexie {
 
 export const HERO_KEY = "heroName";
 export const SEED_KEY = "seedApplied";
+/** Tema dell'interfaccia: "auto" (segue il sistema), "dark" o "light". */
+export const THEME_KEY = "theme";
 
 export async function getSetting(database: PokerDB, key: string): Promise<SettingValue | undefined> {
   return (await database.settings.get(key))?.value;

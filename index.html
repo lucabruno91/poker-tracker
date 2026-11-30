@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Poker Session Tracker</title>
+    <script>
+      // Tema prima del primo disegno (copia di settings.theme, vedi src/ui/theme.ts).
+      (function () {
+        var pref = "auto";
+        try { pref = localStorage.getItem("poker-tracker-theme") || "auto"; } catch (e) {}
+        var light = pref === "light" || (pref !== "dark" && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.dataset.theme = light ? "light" : "dark";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

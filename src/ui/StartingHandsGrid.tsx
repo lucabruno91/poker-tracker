@@ -10,8 +10,9 @@ import { Term } from "./Term";
 
 type Metric = "total" | "perHand";
 
-const POS = "111, 163, 134"; // --clear
-const NEG = "181, 83, 79"; // --red
+// Uguali nei due temi: --clear e --red del tema scuro.
+const POS = "111, 163, 134";
+const NEG = "181, 83, 79";
 
 /** Griglia 13×13 dei risultati dell'hero per mano iniziale. */
 export function StartingHandsGrid({ hands, hero }: { hands: Hand[]; hero: string }) {

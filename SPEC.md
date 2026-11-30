@@ -387,7 +387,7 @@ Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 2:
 | `hands` | `id` | oggetto `Hand` completo, compreso `raw` |
 | `sessions` | `id` (`table + data`) | oggetto `Session` |
 | `profiles` | `name` | etichetta e nota dell'utente, etichetta e nota di Claude |
-| `settings` | `key` | `heroName`, preferenze di visualizzazione |
+| `settings` | `key` | `heroName`, `theme` (tema: `auto`, `dark`, `light`), preferenze di visualizzazione |
 | `handNotes` | `handId` | segnalibri di studio (tag: «Da rivedere», «Errore», «Cooler», «Bluff», «Ben giocata») e nota libera di una mano; aggiunta nella versione 2 del database, senza migrazione dei dati esistenti |
 
 - **Import idempotente**: reimportare lo stesso file non cambia nulla (dedup per hand ID, sessioni ricalcolate).
@@ -404,6 +404,8 @@ Stile coerente con l'app di studio esistente: tema scuro, testi color carta.
 --gold: #C9A24B; --red: #B5534F;       --clear: #6FA386;  --pine: #3E6353;  --muted: #8A8375;
 font: Fraunces (titoli), Inter (testo), IBM Plex Mono (numeri)
 ```
+
+Tema chiaro opzionale (Impostazioni → «Tema»: automatico (sistema) / scuro / chiaro; predefinito automatico). Usa gli stessi nomi di variabile con valori invertiti, in `:root[data-theme="light"]` di `src/ui/theme.css`: `--ink` è il fondo chiaro, `--paper` il testo scuro. La scelta sta in `settings` (chiave `theme`, quindi entra nel backup) e una copia in `localStorage` permette a uno script in `index.html` di applicarla prima del primo disegno, senza lampo; in automatico il tema segue il sistema anche mentre l'app è aperta. Le carte e il panno del replayer restano uguali nei due temi. Un test verifica il contrasto di entrambi i temi: almeno 4,5:1 per il testo sui fondi, 3:1 per le linee del grafico.
 
 Carte: mazzo a quattro colori, ogni carta su un piccolo fondo chiaro con rango e simbolo del seme (♥ cuori rosso, ♦ quadri blu, ♣ fiori verde, ♠ picche nero; il 10 si mostra «10»). Ogni colore ha contrasto almeno 4,5:1 sul fondo della carta e i lettori di schermo leggono il nome per esteso («asso di cuori»).
 
@@ -433,9 +435,9 @@ Schermate:
    - I filtri restano nell'URL. Cliccando una riga si apre la mano e, da lì, «mano precedente / successiva» segue la stessa lista.
 6. **Mano**: sotto il replayer, i tag di studio (pulsanti attiva/disattiva, salvati subito) e una nota libera. Nella lista Mani le mani annotate hanno un segno ✎ e c'è il filtro «Tag» (un tag preciso o «con un tag o una nota»).
    Replay grafico passo per passo (6.12) su un tavolo ovale con l'hero in basso. Si va avanti e indietro con ◀ ▶ o con le frecce della tastiera (Home/End per inizio e fine). «▶ Riproduci» fa avanzare da solo un passo alla volta: lenta 2 s, normale 1 s, veloce 0,5 s, con partenza lenta se il sistema chiede di ridurre il movimento. Si ferma all'ultimo passo, riparte dall'inizio se avviata alla fine, si avvia e ferma anche con la barra spaziatrice e si interrompe cambiando mano. Sotto, i giocatori con i risultati e il testo originale con le azioni evidenziate per strada, più il pulsante «Copia».
-7. **Impostazioni** — nome dell'hero, backup ed eliminazione dei dati.
+7. **Impostazioni** — nome dell'hero, tema, backup ed eliminazione dei dati.
 
-Accessibilità: tutti i controlli raggiungibili da tastiera, `aria-label` sugli elementi solo icona, contrasto sufficiente sul tema scuro.
+Accessibilità: tutti i controlli raggiungibili da tastiera, `aria-label` sugli elementi solo icona, contrasto sufficiente su entrambi i temi.
 
 Acronimi (VPIP, PFR, 3-bet, C-bet, WTSD, W$SD, AF, bb, bb/100, all-in EV, posizioni, s/o) con tooltip esplicativo: si apre al passaggio del mouse e al focus da tastiera, si chiude con Esc ed è letto dai lettori di schermo. Le spiegazioni stanno in un unico glossario (`src/ui/glossary.ts`), coerente con le definizioni della sezione 6.
 
