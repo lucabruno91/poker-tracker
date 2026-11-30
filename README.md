@@ -6,7 +6,7 @@ Webapp local-first per analizzare **dopo la sessione** le hand history di PokerS
 (cash game NL Hold'em): risultati, statistiche, archivio avversari, esportazione per Claude.
 Le specifiche complete sono in [SPEC.md](SPEC.md).
 
-Tutto resta nel browser (IndexedDB): nessun server e nessuna richiesta di rete; anche i font sono inclusi nel bundle.
+Tutto resta nel browser (IndexedDB): nessun server e nessuna richiesta verso altri siti; anche i font sono inclusi nel bundle.
 
 ## Requisiti
 
@@ -34,6 +34,23 @@ Settings → Pages → Source: «GitHub Actions».
 
 I dati stanno nel browser e sono separati per indirizzo: quelli importati in locale non compaiono
 online e viceversa. Per spostarli: Impostazioni → Esporta backup, poi Importa backup sull'altra versione.
+
+## Installare l'app
+
+L'app è una PWA: si installa dal browser e dopo la prima apertura funziona anche senza rete
+(i file sono salvati dal service worker). Si installa dalla versione online o da `npm run build`
+seguito da `npm run preview`; con `npm run dev` il service worker non è attivo.
+
+- **Computer (Chrome o Edge)**: icona «Installa» a destra nella barra dell'indirizzo, oppure
+  menu ⋮ → «Trasmetti, salva e condividi» → «Installa pagina come app» (Edge: menu … → «App» →
+  «Installa questo sito come app»). L'app si apre in una finestra sua e compare tra i programmi.
+- **Android (Chrome)**: menu ⋮ → «Installa app» (o «Aggiungi a schermata Home»).
+- **iPhone e iPad (Safari)**: pulsante Condividi → «Aggiungi alla schermata Home».
+
+L'app installata usa gli stessi dati del sito da cui è stata installata (stesso indirizzo, stesso
+IndexedDB). Dopo un deploy compare l'avviso «Nuova versione disponibile»: «Ricarica» passa subito
+alla versione nuova, «Più tardi» la rimanda a quando tutte le finestre dell'app saranno chiuse. Su iPhone i dati di un'app
+installata sono separati da quelli di Safari: per spostarli usa Esporta/Importa backup.
 
 ## Dati privati (fuori da git)
 
