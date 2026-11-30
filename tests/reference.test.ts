@@ -17,7 +17,7 @@ import { buildReplay } from "../src/stats/replay";
 import { checkReplay } from "./helpers";
 import { classifyAllIn, expectedNet, spotEquity } from "../src/stats/allInEv";
 import { groupEvenings } from "../src/stats/evenings";
-import { heroByPosition } from "../src/stats/byPosition";
+import { playerByPosition } from "../src/stats/byPosition";
 import { heroByStartingHand } from "../src/stats/startingHands";
 import { buildResultSeries, sessionRangeAt, summarizeRange } from "../src/stats/series";
 import type { Counters, Hand } from "../src/types";
@@ -86,7 +86,7 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
   });
 
   it("per posizione: la somma dà i totali", () => {
-    const rows = heroByPosition(hands, ref.hero);
+    const rows = playerByPosition(hands, ref.hero);
     expect(rows.reduce((a, r) => a + r.counters.hands, 0)).toBe(ref.totals.hands);
     expect(rows.reduce((a, r) => a + r.counters.net, 0)).toBe(ref.totals.net);
     expect(rows.reduce((a, r) => a + r.netBb, 0)).toBeCloseTo(ref.totals.netBb, 9);

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { displayStats } from "../stats/aggregate";
-import { heroByPosition } from "../stats/byPosition";
+import { playerByPosition } from "../stats/byPosition";
 import { FEW_CASES } from "../stats/reference";
 import type { Hand } from "../types";
 import { signClass } from "./components";
@@ -8,10 +8,10 @@ import { formatBb, formatPct, formatSigned } from "./format";
 import { POSITION_GLOSSARY, STAT_GLOSSARY, TERM_GLOSSARY } from "./glossary";
 import { Term } from "./Term";
 
-/** Statistiche e risultato dell'hero per posizione. */
-export function PositionTable({ hands, hero }: { hands: Hand[]; hero: string }) {
-  const rows = useMemo(() => heroByPosition(hands, hero), [hands, hero]);
-  if (rows.length === 0) return <p className="muted">Nessuna mano dell'hero.</p>;
+/** Statistiche e risultato di un giocatore (hero o avversario) per posizione. */
+export function PositionTable({ hands, player }: { hands: Hand[]; player: string }) {
+  const rows = useMemo(() => playerByPosition(hands, player), [hands, player]);
+  if (rows.length === 0) return <p className="muted">Nessuna mano del giocatore.</p>;
 
   return (
     <div className="table-wrap">
