@@ -7,6 +7,8 @@ import { formatAf, formatBb, formatEuro, formatPct } from "./format";
 import { describeCard, isSuit, rankLabel, SUITS } from "./cards";
 import { STAT_GLOSSARY } from "./glossary";
 import { Term } from "./Term";
+import { STAT_THEORY } from "../theory/statLinks";
+import { TheoryLinks } from "./TheoryLinks";
 
 export const LABEL_COLORS: Record<Label, string> = {
   "Regular forte": "#B5534F",
@@ -130,6 +132,11 @@ export function StatsGrid({ counters, compare = false }: { counters: Counters; c
                 </div>
                 <div className="stat-hint">{a.hint}</div>
               </>
+            )}
+            {out && (
+              <div className="stat-theory">
+                <TheoryLinks ids={STAT_THEORY[key]} />
+              </div>
             )}
           </div>
         );

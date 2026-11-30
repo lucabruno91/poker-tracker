@@ -341,6 +341,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 .stat-flag { font-size: 0.78rem; color: var(--red-text); font-weight: 600; margin-top: 0.2rem; }
 .stat-hint { font-size: 0.75rem; color: var(--paper-dim); line-height: 1.35; margin-top: 0.15rem; }
 .stat-note { font-size: 0.75rem; color: var(--muted-text); font-style: italic; margin-top: 0.2rem; }
+.stat-theory { font-size: 0.75rem; color: var(--muted-text); line-height: 1.35; margin-top: 0.3rem; }
 
 /* --- Etichette */
 .label {

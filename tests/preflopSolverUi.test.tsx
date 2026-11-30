@@ -13,7 +13,7 @@ describe("riquadro «Preflop contro il solver»", () => {
     render(<PreflopSolverTable hands={[openHJ("Kh 4h"), openHJ("5c 5d"), openHJ("9s 8s")]} hero={HERO} />);
     const row = screen.getByRole("row", { name: /Apertura HJ/ });
     const cells = within(row).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells).toEqual(["Apertura", "HJ", "3", "1", "1", "1 (33%)"]);
+    expect(cells).toEqual(["Apertura", "HJ", "3", "1", "1", "1 (33%)", "Voci: Aprire per primo (unopened): range e dimensione"]);
     const dev = within(row).getByRole("link", { name: /^Deviazioni: 1/ });
     expect(dev.getAttribute("href")).toBe("#/mani?pos=HJ&preflop=deviazioni&spot=apertura");
     expect(within(row).getByRole("link", { name: /^Decisioni: 3/ }).getAttribute("href")).toBe("#/mani?pos=HJ&preflop=solver&spot=apertura");
