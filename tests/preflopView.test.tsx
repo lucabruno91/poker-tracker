@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { PreflopView } from "../src/preflop/PreflopView";
+import { href, parseRoute } from "../src/ui/router";
 
 afterEach(cleanup);
 
@@ -52,5 +53,12 @@ describe("PreflopView", () => {
     // cambiando modalità l'ispezione si chiude
     click("Squeeze");
     expect(screen.queryByRole("region", { name: /Azioni con/ })).toBeNull();
+  });
+});
+
+describe("indirizzo della schermata Preflop", () => {
+  it("#/preflop apre la schermata", () => {
+    expect(href.preflop()).toBe("#/preflop");
+    expect(parseRoute(href.preflop())).toEqual({ name: "preflop" });
   });
 });
