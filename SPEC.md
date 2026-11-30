@@ -20,6 +20,7 @@ Fuori dagli obiettivi (per ora): HUD in tempo reale, tornei, Omaha, altri siti, 
 ## 2. Principi
 
 - **Local-first.** Tutto avviene nel browser. Nessuna chiamata di rete, nessun server, nessun dato inviato a terzi. Le hand history contengono i nomi di altri giocatori.
+- **Installabile e offline (PWA).** Un service worker precarica tutti i file della build (script, stili, font, worker, icone): dopo la prima visita l'app si apre anche senza rete. Le uniche richieste sono quelle ai file dell'app stessa, allo stesso indirizzo, per vedere se c'è una versione nuova; i dati non escono dal browser. Dopo un deploy compare «Nuova versione disponibile» e l'app si ricarica solo se l'utente lo chiede.
 - **Uso dopo la sessione.** PokerStars vieta l'assistenza in tempo reale; l'app non deve avere funzioni pensate per essere consultate durante una mano (nessun overlay, nessun consiglio sulla mano in corso).
 - **Numeri verificabili.** Ogni statistica ha una definizione esatta (sezione 6) e dei valori di riferimento calcolati su file reali (sezione 11). Un cambiamento al parser che modifica quei valori è un bug finché non si dimostra il contrario.
 - **Importi in centesimi interi.** Mai fare somme di denaro in virgola mobile: `€0.07` diventa `7`. Si converte in euro o in big blind solo per la visualizzazione.

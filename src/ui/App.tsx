@@ -10,6 +10,7 @@ import { HandScreen } from "./screens/HandScreen";
 import { HandsScreen } from "./screens/HandsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { useThemeSync } from "./theme";
+import { UpdatePrompt } from "./UpdatePrompt";
 
 const NAV: { text: string; link: string; match: Route["name"][] }[] = [
   { text: "Riepilogo", link: href.summary(), match: ["summary"] },
@@ -39,6 +40,7 @@ export function App() {
       <main className="main">
         <Screen route={route} data={data} />
       </main>
+      <UpdatePrompt />
     </div>
   );
 }
