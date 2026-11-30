@@ -2,11 +2,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CAT_COLOR } from "../src/preflop/charts";
 import { contrastRatio } from "../src/ui/cards";
 import { applyTheme, parseTheme, resolveTheme, THEME_STORAGE_KEY } from "../src/ui/theme";
 
 const css = readFileSync(join(__dirname, "../src/ui/theme.css"), "utf8");
 const html = readFileSync(join(__dirname, "../index.html"), "utf8");
+const preflopCss = readFileSync(join(__dirname, "../src/preflop/PreflopView.module.css"), "utf8");
 
 /** Variabili colore "#rrggbb" del primo blocco che inizia con `selector {`. */
 function vars(selector: string): Record<string, string> {
@@ -34,6 +36,14 @@ const TEXT_PAIRS: [string, string][] = [
   ["ink", "paper"], // tooltip e bottone del dealer
 ];
 
+/** [testo, fondo] nelle celle della griglia Preflop (≥ 4,5:1). */
+const CELL_PAIRS: [string, string][] = [
+  ["cell-text", "cell-raise"], // rilancio e parte rossa delle mani miste
+  ["cell-text", "cell-call"],
+  ["cell-text-dark", "gold"], // al limite
+  ["cell-text-dark", "clear"], // limp e check
+];
+
 /** Linee del grafico sul fondo del riquadro (elementi grafici, ≥ 3:1). */
 const LINE_COLORS = ["gold", "blue", "red-text", "paper"];
 
@@ -41,6 +51,14 @@ describe("contrasto dei temi", () => {
   for (const [name, t] of Object.entries(THEMES)) {
     it(`tema ${name}: testo ≥ 4,5:1 sui fondi`, () => {
       for (const [fg, bg] of TEXT_PAIRS) {
+        expect(t[fg], fg).toBeDefined();
+        expect(t[bg], bg).toBeDefined();
+        expect(contrastRatio(t[fg]!, t[bg]!), `--${fg} su --${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it(`tema ${name}: testo delle celle Preflop ≥ 4,5:1`, () => {
+      for (const [fg, bg] of CELL_PAIRS) {
         expect(t[fg], fg).toBeDefined();
         expect(t[bg], bg).toBeDefined();
         expect(contrastRatio(t[fg]!, t[bg]!), `--${fg} su --${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -56,6 +74,14 @@ describe("contrasto dei temi", () => {
 
   it("il tema chiaro ridefinisce tutti i colori", () => {
     expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort());
+  });
+
+  it("le celle Preflop usano le variabili dedicate", () => {
+    expect(CAT_COLOR.R).toBe("var(--cell-raise)");
+    expect(CAT_COLOR.M).toBe("var(--cell-raise)");
+    expect(CAT_COLOR.C).toBe("var(--cell-call)");
+    expect(preflopCss).toMatch(/\.cell \{[^}]*color: var\(--cell-text\);/);
+    expect(preflopCss).toMatch(/\.cell\[data-cat="K"\] \{\s*color: var\(--cell-text-dark\);/);
   });
 
   it("le carte restano chiare in entrambi i temi", () => {
