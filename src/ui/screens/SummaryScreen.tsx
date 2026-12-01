@@ -15,6 +15,7 @@ import { buildGroupExport } from "../../export/claudeExport";
 import { FilterBar } from "../FilterBar";
 import { PositionTable } from "../PositionTable";
 import { PreflopSolverTable } from "../PreflopSolver";
+import { WeekStatsTable } from "../WeekStats";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
 import { useAllInEv, type AllInEvState } from "../useAllInEv";
@@ -259,6 +260,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
             <h2 style={{ marginTop: 0 }}>Le tue statistiche</h2>
             <StatsGrid counters={counters} compare />
             <p className="small muted">Intervalli ottimali per un regular 6-max. In rosso i valori fuori, con cosa significano.</p>
+            <WeekStatsTable sessions={sessions} handsById={handsById} />
           </section>
 
           {hero && (
