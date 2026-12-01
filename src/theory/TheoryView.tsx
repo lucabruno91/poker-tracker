@@ -81,7 +81,6 @@ export function TheoryView({ status, onSetStatus, openId = null }: TheoryViewPro
           <div className={styles.entries}>
             {entries.map((e) => {
               const open = openEntry === e.id || !!needle;
-              const topics = INFO[e.id]?.topics ?? [];
               const overall = overallStatus(e.id, status);
               return (
                 <article key={e.id} id={"entry-" + e.id} className={styles.card}>
@@ -129,7 +128,6 @@ export function TheoryView({ status, onSetStatus, openId = null }: TheoryViewPro
                           </button>
                         ))}
                       </div>
-                      <div className={styles.topics}>Argomenti collegati: {topics.map((t) => t.label).join(" · ")}</div>
                     </div>
                   )}
                 </article>

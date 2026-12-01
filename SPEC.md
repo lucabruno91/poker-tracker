@@ -762,7 +762,7 @@ Importazione dei progressi dall'app di studio: un file JSON `{ status: { [topicI
 - **Ricerca** in alto: «Cerca un concetto (per esempio MDF, squeeze, blocker)…». Con una ricerca attiva, le voci trovate si aprono tutte.
 - **Voci raggruppate per macroarea**, nell'ordine di `MAP`. Ogni gruppo ha un titolo sottolineato con il colore della macroarea: m1 `#3E6353`, m2 `#C9A24B`, m3 `#7B6BB5`, m4 `#B5534F`.
 - **Ogni voce è una scheda «carta»:** sfondo `#F1E8D6`, testo `#241F16`. Intestazione con il modulo (maiuscoletto, mono, colore `#8A8375`), il titolo (Fraunces) e un pallino di stato: vuoto per «da fare», `#C9A24B` per «in studio», `#6FA386` per «chiaro». Toccando l'intestazione si apre e si chiude.
-- **Voce aperta:** paragrafi con interlinea 1,65; se c'è un esempio, riquadro con sfondo `#E4D9C0` ed etichetta «Esempio ·» in `#8C3A3A`; in fondo i tre pulsanti «Segna come»: Da fare, In studio, Chiaro.
+- **Voce aperta:** paragrafi con interlinea 1,65; se c'è un esempio, riquadro con sfondo `#E4D9C0` ed etichetta «Esempio ·» in `#8C3A3A`; in fondo i tre pulsanti «Segna come»: Da fare, In studio, Chiaro. Non si elencano gli argomenti collegati: quasi sempre coincidono con la voce stessa.
 - **Ancore:** ogni scheda ha `id="entry-<id>"`. Il percorso `#teoria/<id>`, o l'equivalente nel router, apre la voce e ci scorre sopra. Serve per collegare le voci da altre parti della webapp, per esempio dal tracker.
 - **Accessibilità:** pulsanti con `aria-expanded`, ricerca con `aria-label`.
 
