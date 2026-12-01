@@ -4,6 +4,7 @@ import {
   type HandFilter, type HandKind, type HandResult, type HandSort, type PreflopFilter,
 } from "../../stats/handFilters";
 import { SPOT_KIND_LABEL, SPOT_KINDS, type SpotKind } from "../../stats/preflopDecisions";
+import { SITUATION_LABEL, SITUATIONS, type Situation } from "../../stats/situations";
 import { POSITION_ORDER } from "../../stats/byPosition";
 import { HAND_TAGS, type Hand, type HandTag, type Position } from "../../types";
 import { signClass } from "../components";
@@ -149,6 +150,16 @@ export function HandsScreen({ data, query }: { data: AppData; query: string }) {
             {SPOT_KINDS.map((k) => (
               <option key={k} value={k}>
                 {SPOT_KIND_LABEL[k]}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="hf-situation">Situazione</label>
+          <select id="hf-situation" value={f.situation ?? ""} onChange={(e) => update({ situation: (e.target.value || undefined) as Situation | undefined })}>
+            <option value="">Tutte</option>
+            {SITUATIONS.map((s) => (
+              <option key={s} value={s}>
+                {SITUATION_LABEL[s]}
               </option>
             ))}
           </select>

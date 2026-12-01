@@ -16,6 +16,7 @@ import { FilterBar } from "../FilterBar";
 import { PositionTable } from "../PositionTable";
 import { PreflopSolverTable } from "../PreflopSolver";
 import { WeekStatsTable } from "../WeekStats";
+import { SituationTable } from "../SituationTable";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
 import { useAllInEv, type AllInEvState } from "../useAllInEv";
@@ -262,6 +263,13 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
             <p className="small muted">Intervalli ottimali per un regular 6-max. In rosso i valori fuori, con cosa significano.</p>
             <WeekStatsTable sessions={sessions} handsById={handsById} />
           </section>
+
+          {hero && (
+            <section className="card">
+              <h2 style={{ marginTop: 0 }}>Dove vinci e dove perdi</h2>
+              <SituationTable hands={heroHands} hero={hero} />
+            </section>
+          )}
 
           {hero && (
             <section className="card">
