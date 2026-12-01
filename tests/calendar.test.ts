@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, byDay, byWeek, isoWeek, monthGrid, weekday } from "../src/stats/calendar";
+import { addMonths, byDay, byWeek, isoWeek, monthGrid, statsByWeek, weekday } from "../src/stats/calendar";
 import { emptyCounters } from "../src/stats/aggregate";
 import type { Hand, Session } from "../src/types";
 import { href, parseRoute } from "../src/ui/router";
@@ -135,5 +135,38 @@ describe("mesi", () => {
     expect(g).toHaveLength(4);
     expect(g[0]?.[0]).toBe("2027-02-01");
     expect(g[3]?.[6]).toBe("2027-02-28");
+  });
+});
+
+describe("statsByWeek (statistiche per settimana)", () => {
+  function withCounters(id: string, date: string, net: number, counters: Partial<Session["hero"]>, bb = 2) {
+    const p = fake(id, date, net, counters.hands ?? 0, bb);
+    p.session.hero = { ...emptyCounters(), ...counters };
+    return p;
+  }
+
+  it("somma i contatori per settimana ISO, dalla più recente, anche a cavallo di due mesi", () => {
+    const parts = [
+      withCounters("a", "2026-11-24", 100, { hands: 50, vpip: 10, steal: 2, stealOpp: 5 }),
+      withCounters("b", "2026-11-30", -40, { hands: 30, vpip: 9, steal: 1, stealOpp: 4 }),
+      withCounters("c", "2026-12-03", 60, { hands: 20, vpip: 5, steal: 3, stealOpp: 3 }, 5),
+      withCounters("d", "2026-11-26", 20, { hands: 50, vpip: 15 }),
+    ];
+    const byId = new Map(parts.map((p) => [p.hand.id, p.hand]));
+    const weeks = statsByWeek(parts.map((p) => p.session), byId);
+    expect(weeks.map((w) => w.id)).toEqual(["2026-W49", "2026-W48"]);
+    const [w49, w48] = weeks;
+    // La W49 va da lunedì 30 novembre a domenica 6 dicembre.
+    expect([w49!.start, w49!.end]).toEqual(["2026-11-30", "2026-12-06"]);
+    expect([w49!.counters.hands, w49!.counters.vpip, w49!.counters.steal, w49!.counters.stealOpp]).toEqual([50, 14, 4, 7]);
+    // −40 cent a bb 2 = −20 bb; +60 a bb 5 = +12 bb.
+    expect(w49!.netBb).toBeCloseTo(-8);
+    expect(w49!.bbPer100).toBeCloseTo(-16);
+    expect([w48!.counters.hands, w48!.counters.vpip]).toEqual([100, 25]);
+    expect(w48!.bbPer100).toBeCloseTo(60);
+  });
+
+  it("nessuna sessione, nessuna settimana", () => {
+    expect(statsByWeek([], new Map())).toEqual([]);
   });
 });

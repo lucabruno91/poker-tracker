@@ -1,4 +1,5 @@
-import type { Cents, Hand, Session } from "../types";
+import type { Cents, Counters, Hand, Session } from "../types";
+import { addInto, emptyCounters } from "./aggregate";
 import { addDays } from "./filters";
 
 /**
@@ -90,6 +91,41 @@ export function byWeek(days: DayResult[]): WeekResult[] {
   }
   for (const w of weeks.values()) w.bbPer100 = w.hands > 0 ? (100 * w.netBb) / w.hands : null;
   return [...weeks.values()].sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
+}
+
+export interface WeekStats {
+  /** Settimana ISO, "2026-W48". */
+  id: string;
+  /** Lunedì e domenica della settimana. */
+  start: string;
+  end: string;
+  /** Somma dei contatori dell'hero delle sessioni della settimana. */
+  counters: Counters;
+  netBb: number;
+  /** null senza mani. */
+  bbPer100: number | null;
+}
+
+/**
+ * Statistiche dell'hero per settimana ISO, dalla più recente (SPEC §8, Riepilogo).
+ * Somma i contatori salvati nelle sessioni: non rilegge le mani. Funzione pura.
+ */
+export function statsByWeek(sessions: Session[], handsById: Map<string, Hand>): WeekStats[] {
+  const weeks = new Map<string, WeekStats>();
+  for (const s of sessions) {
+    const { id } = isoWeek(s.date);
+    let w = weeks.get(id);
+    if (!w) {
+      const start = addDays(s.date, -weekday(s.date));
+      w = { id, start, end: addDays(start, 6), counters: emptyCounters(), netBb: 0, bbPer100: null };
+      weeks.set(id, w);
+    }
+    const bb = handsById.get(s.handIds[0] ?? "")?.bb ?? 2;
+    addInto(w.counters, s.hero);
+    w.netBb += s.net / bb;
+  }
+  for (const w of weeks.values()) w.bbPer100 = w.counters.hands > 0 ? (100 * w.netBb) / w.counters.hands : null;
+  return [...weeks.values()].sort((a, b) => (a.start < b.start ? 1 : a.start > b.start ? -1 : 0));
 }
 
 /** Sposta un mese "YYYY-MM" di `delta` mesi. */
