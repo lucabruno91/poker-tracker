@@ -13,6 +13,7 @@ import { splitHands } from "../src/parser/splitHands";
 import { handStats } from "../src/stats/handStats";
 import { addInto, emptyCounters } from "../src/stats/aggregate";
 import { buildSessions } from "../src/stats/sessions";
+import { preflopSituation, resultsBySituation } from "../src/stats/situations";
 import { buildReplay } from "../src/stats/replay";
 import { checkReplay } from "./helpers";
 import { classifyAllIn, expectedNet, spotEquity } from "../src/stats/allInEv";
@@ -213,6 +214,21 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
     for (const s of sessions) addInto(total, s.hero);
     const hero = byPlayer.get(ref.hero)!;
     for (const k of ["stealOpp", "steal", "foldToStealOpp", "foldToSteal"] as const) expect(total[k], k).toBe(hero[k]);
+  });
+
+  it("situazione preflop: la somma delle righe è il risultato dell'hero meno i walk", () => {
+    const heroHands = hands.filter((h) => h.players.some((p) => p.name === ref.hero));
+    const rows = resultsBySituation(heroHands, ref.hero);
+    const walks = heroHands.filter((h) => preflopSituation(h, ref.hero) === null);
+    const bb = (list: Hand[]) => list.reduce((s, h) => s + (h.net[ref.hero] ?? 0) / h.bb, 0);
+    expect(rows.reduce((s, r) => s + r.hands, 0)).toBe(heroHands.length - walks.length);
+    expect(rows.reduce((s, r) => s + r.netBb, 0)).toBeCloseTo(bb(heroHands) - bb(walks), 6);
+    // Nei walk l'hero è il BB e non agisce preflop.
+    for (const h of walks) {
+      expect(h.positions[ref.hero]).toBe("BB");
+      expect(h.actions.some((a) => a.street === "PRE" && a.player === ref.hero)).toBe(false);
+    }
+    expect(new Set(rows.map((r) => r.situation)).size).toBe(4);
   });
 
   for (const opp of ref.opponents) {

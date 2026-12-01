@@ -421,6 +421,21 @@ Esito: **in linea** se la frequenza è 100%, **deviazione** se è 0%, **mista** 
 
 **Per settimana** (`decisionsByWeek(hands, hero)`): le stesse quattro quantità per settimana ISO (6.14), dalla più vecchia. La data è quella della mano, come per le sessioni; ogni decisione conta una volta, quindi la mano del SB con apertura e 3-bet ne vale due.
 
+### 6.16 Situazione preflop e risultato
+
+La **situazione preflop** dell'hero (`preflopSituation(hand, hero)`, in `src/stats/situations.ts`) dipende da cosa è successo prima della sua **prima** azione preflop:
+
+| Situazione | Prima dell'hero | URL |
+|---|---|---|
+| Piatto non aperto | solo fold | `non-aperto` |
+| Dopo un limp | uno o più `call`, nessun `raise` | `limp` |
+| Contro un rilancio | un `raise` | `rilancio` |
+| Contro 3-bet o più | due o più `raise` | `3bet` |
+
+Se l'hero non ha azioni preflop (il walk del BB, quando tutti foldano) la situazione è `null` e la mano non entra nel riquadro. Vale tutta la mano: l'hero che apre e poi affronta una 3-bet resta in «piatto non aperto».
+
+**Riepilogo** (`resultsBySituation(hands, hero)`): per situazione e posizione dell'hero, mani, risultato in bb (`net / bb` di ogni mano) e bb/100, dal risultato peggiore. La somma dei risultati è il risultato dell'hero meno i walk.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 5:
@@ -465,6 +480,7 @@ Schermate:
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati e, sotto ciascuno, i link alle voci di teoria (15.7). Sotto, con almeno due settimane, la tabella «Per settimana» (6.14): settimana ISO dalla più recente, dal–al, mani, bb/100, VPIP, PFR, 3-bet, Steal, C-bet, WTSD, W$SD. I valori fuori riferimento sono in rosso con una freccia (↑ troppo alto, ↓ troppo basso), tranne quelli con meno di 20 casi, che mostrano il numero di casi tra parentesi. I contatori sono la somma di `Session.hero` delle sessioni della settimana, quindi la tabella rispetta i filtri di periodo e stake;
    - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`). Sotto, con almeno due settimane, la tabella «Per settimana»: settimana ISO, dal–al, decisioni, deviazioni e miste con la loro quota, per vedere se le deviazioni calano.
+   - riquadro «Dove vinci e dove perdi» (6.16): per situazione preflop e posizione, mani, risultato in bb e bb/100, dal peggiore; sotto le 20 mani «solo N mani». Rispetta i filtri di periodo e stake; il numero di mani apre la lista Mani con posizione e situazione (`#/mani?pos=BB&situazione=rilancio`).
 3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Tre viste, con la scelta salvata in `settings` (chiave `sessionsView`): «Per tavolo», «Per serata» (6.3) e **«Calendario»** (6.14):
    - griglia del mese da lunedì a domenica, con i giorni giocati colorati per risultato in bb (verde vinto, rosso perso, neutro in pari), il risultato del giorno nella casella, oggi bordato e le frecce «‹ / ›» per cambiare mese; in testa i giorni giocati e il risultato del mese;
    - senza indicazioni si apre sul mese dell'ultima sessione filtrata;
@@ -476,7 +492,7 @@ Schermate:
 4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta, con «auto: <etichetta>» quando l'automatica è diversa (6.6; il tooltip ne spiega il motivo). Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
-   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`. Avversario (6.13): `contro=<nome>`, mostrato sopra i filtri come «Contro: <nome> ✕».
+   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`. Situazione preflop (6.16): `situazione=non-aperto|limp|rilancio|3bet`. Avversario (6.13): `contro=<nome>`, mostrato sopra i filtri come «Contro: <nome> ✕».
    - Ordinamento: più recenti, piatto più grande (in bb), perdite o vincite maggiori.
    - Paginazione da 50.
    - I filtri restano nell'URL. Cliccando una riga si apre la mano e, da lì, «mano precedente / successiva» segue la stessa lista.
