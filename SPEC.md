@@ -242,6 +242,10 @@ Le statistiche si calcolano per ogni giocatore presente nella mano. **Preflop** 
 | `threeBet` | nelle stesse condizioni di `threeBetOpp`, l'azione è `raise` |
 | `foldTo3BetOpp` | è l'`opener`, `raises == 2` ed è la sua **seconda** azione preflop |
 | `foldTo3Bet` | nelle stesse condizioni, l'azione è `fold` |
+| `stealOpp` | è CO, BTN o SB, è la sua **prima** azione preflop e prima di lui hanno solo foldato (`raises == 0`, nessun `call`) |
+| `steal` | nelle stesse condizioni, l'azione è `raise` |
+| `foldToStealOpp` | è SB o BB, l'`opener` ha fatto `steal`, è la sua **prima** azione preflop e dopo lo steal nessuno ha fatto `call` o `raise` |
+| `foldToSteal` | nelle stesse condizioni, l'azione è `fold` |
 | `flops` | c'è stato il flop e non ha foldato preflop |
 | `wtsd` | ha visto il flop ed è nell'elenco `showdown` |
 | `wsd` | `wtsd` e ha vinto almeno una parte del piatto |
@@ -264,6 +268,8 @@ Statistiche mostrate:
 | PFR | `pfr / hands` | 18–23% |
 | 3-bet | `threeBet / threeBetOpp` | 5–9% |
 | Fold contro 3-bet | `foldTo3Bet / foldTo3BetOpp` | 40–60% |
+| Steal | `steal / stealOpp` | 30–40% |
+| Fold contro steal | `foldToSteal / foldToStealOpp` | 60–75% |
 | C-bet al flop | `cbet / cbetOpp` | 55–70% |
 | C-bet al turn | `cbetTurn / cbetTurnOpp` | 45–55% |
 | Fold contro c-bet | `foldCbet / foldCbetOpp` | 40–50% |
@@ -275,6 +281,8 @@ Statistiche mostrate:
 | bb/100 | `100 × (net / bb) / hands` | — |
 
 Accanto a ogni percentuale mostrare il numero di casi se è sotto 20 («solo 8 casi»).
+
+I riferimenti di steal e fold contro steal vengono dalle tabelle del solver (sezione 13): CO, BTN e SB rilanciano il 28%, il 40,5% e il 35% quando il piatto non è aperto (circa il 35% in media); il BB difende il 31,5–43% contro CO, BTN e SB (fold 57–68%) e il SB, che 3-betta o folda, folda di più.
 
 ### 6.6 Etichetta automatica (solo suggerimento)
 
@@ -415,7 +423,7 @@ Esito: **in linea** se la frequenza è 100%, **deviazione** se è 0%, **mista** 
 
 ## 7. Persistenza
 
-Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 4:
+Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 5:
 
 | Tabella | Chiave | Contenuto |
 |---|---|---|
@@ -427,6 +435,7 @@ Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 4:
 | `study` | `topicId` | stato di studio (`todo`, `studying`, `clear`) e nota di un argomento della teoria (sezione 15.4); aggiunta nella versione 3, senza migrazione |
 
 - **Versione 4**: nessuna tabella nuova. I contatori dell'hero in `sessions` hanno i campi postflop di 6.5, quindi l'aggiornamento ricalcola ogni sessione dalle sue mani (conservando il riepilogo). Anche il restore di un backup in modalità «sostituisci» ricalcola le sessioni, come l'unione; e un campo assente nei contatori salvati vale 0.
+- **Versione 5**: come la 4, per i contatori di steal e fold contro steal (6.5); l'aggiornamento ricalcola di nuovo le sessioni dalle mani.
 - **Import idempotente**: reimportare lo stesso file non cambia nulla (dedup per hand ID, sessioni ricalcolate).
 - **Backup**: esporta un JSON `{ version, exportedAt, hands, sessions, profiles, settings, handNotes, study }` (versione 3; i backup versione 1 e 2, senza `handNotes` o `study`, si importano ancora; nell'unione vince la nota più recente e, per lo stato di studio, quello attuale); l'import del backup sostituisce o unisce (chiedere all'utente).
 - Avviso nell'interfaccia: i dati restano solo in questo browser; fare il backup periodicamente.
@@ -479,7 +488,7 @@ Schermate:
 
 Accessibilità: tutti i controlli raggiungibili da tastiera, `aria-label` sugli elementi solo icona, contrasto sufficiente su entrambi i temi.
 
-Acronimi (VPIP, PFR, 3-bet, C-bet, C-bet al turn, fold e raise contro c-bet, WTSD, W$SD, AF, bb, bb/100, all-in EV, posizioni, s/o) con tooltip esplicativo: si apre al passaggio del mouse e al focus da tastiera, si chiude con Esc ed è letto dai lettori di schermo. Le spiegazioni stanno in un unico glossario (`src/ui/glossary.ts`), coerente con le definizioni della sezione 6. Eccezione: le righe della tabella delle mani (Riepilogo e lista Mani) non hanno tooltip, perché scorrendo veloce resterebbero aperti; la posizione lì è testo semplice.
+Acronimi (VPIP, PFR, 3-bet, steal, fold contro steal, C-bet, C-bet al turn, fold e raise contro c-bet, WTSD, W$SD, AF, bb, bb/100, all-in EV, posizioni, s/o) con tooltip esplicativo: si apre al passaggio del mouse e al focus da tastiera, si chiude con Esc ed è letto dai lettori di schermo. Le spiegazioni stanno in un unico glossario (`src/ui/glossary.ts`), coerente con le definizioni della sezione 6. Eccezione: le righe della tabella delle mani (Riepilogo e lista Mani) non hanno tooltip, perché scorrendo veloce resterebbero aperti; la posizione lì è testo semplice.
 
 ## 9. Esportazione per Claude
 
@@ -488,7 +497,7 @@ Pulsante nel dettaglio sessione. Produce un testo da copiare, nel formato:
 ```
 SESSIONE Botolphia VII — 2026-11-25 — 79 mani
 Risultato hero: +218,0 bb (+€4,36), ricariche €0,97, stack finale €7,33
-Hero: VPIP 34% · PFR 20% · 3-bet 19% (26 casi) · C-bet 64% · C-bet turn 50% · Fold c-bet 45% · Raise c-bet 9% · WTSD 27% · W$SD 57% · AF 1,9
+Hero: VPIP 34% · PFR 20% · 3-bet 19% (26 casi) · Steal 38% · Fold steal 66% · C-bet 64% · C-bet turn 50% · Fold c-bet 45% · Raise c-bet 9% · WTSD 27% · W$SD 57% · AF 1,9
 Avversari principali: GiocatoreA 78 mani 33/26 [Regular con leak] · GiocatoreB 57 mani 39/23 [Fish] · …
 
 MANI SELEZIONATE
@@ -765,6 +774,8 @@ La mappa di studio (vista per macroaree con lo stato di ogni argomento e le note
 | VPIP, PFR | `p-open`, `hud-gen` |
 | 3-bet | `p-3bet-ip`, `p-bb-pol` |
 | Fold contro 3-bet | `p-react-3bet` |
+| Steal | `hud-popup-rfi`, `p-open`, `p-sbopen` |
+| Fold contro steal | `p-bb-rfi`, `hud-popup-rfi` |
 | C-bet al flop | `post-cb-ip`, `hud-cbet` |
 | C-bet al turn | `hud-cbet` |
 | Fold contro c-bet | `hud-foldcb` |
