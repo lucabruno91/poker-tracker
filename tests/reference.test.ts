@@ -185,6 +185,36 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
     for (const k of ["foldCbetOpp", "foldCbet", "raiseCbet", "cbetTurnOpp", "cbetTurn"] as const) expect(total[k], k).toBe(hero[k]);
   });
 
+  it("steal e fold contro steal coerenti per ogni giocatore e sommati nelle sessioni", () => {
+    const byPlayer = new Map<string, Counters>();
+    let steals = 0;
+    let defences = 0;
+    for (const h of hands) {
+      let handSteals = 0;
+      for (const [name, c] of Object.entries(handStats(h))) {
+        addInto(byPlayer.get(name) ?? byPlayer.set(name, emptyCounters()).get(name)!, c);
+        handSteals += c.steal;
+        // Solo CO, BTN e SB hanno l'occasione di steal; solo SB e BB la difesa.
+        if (c.stealOpp) expect(["CO", "BTN", "SB"]).toContain(h.positions[name]);
+        if (c.foldToStealOpp) expect(["SB", "BB"]).toContain(h.positions[name]);
+        defences += c.foldToStealOpp;
+      }
+      expect(handSteals).toBeLessThanOrEqual(1);
+      steals += handSteals;
+    }
+    for (const [name, c] of byPlayer) {
+      expect(c.steal, name).toBeLessThanOrEqual(c.stealOpp);
+      expect(c.foldToSteal, name).toBeLessThanOrEqual(c.foldToStealOpp);
+      expect(c.steal, name).toBeLessThanOrEqual(c.pfr);
+    }
+    expect(steals).toBeGreaterThan(0);
+    expect(defences).toBeGreaterThan(0);
+    const total = emptyCounters();
+    for (const s of sessions) addInto(total, s.hero);
+    const hero = byPlayer.get(ref.hero)!;
+    for (const k of ["stealOpp", "steal", "foldToStealOpp", "foldToSteal"] as const) expect(total[k], k).toBe(hero[k]);
+  });
+
   for (const opp of ref.opponents) {
     it(`avversario n. ${ref.opponents.indexOf(opp) + 1}`, () => {
       const total = emptyCounters();

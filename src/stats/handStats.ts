@@ -21,6 +21,9 @@ export function handStats(hand: Hand): Record<string, Counters> {
   const pfr = new Set<string>();
   const limped = new Set<string>();
   const foldedPre = new Set<string>();
+  let calls = 0;
+  // Steal (SPEC §6.5): resta aperto finché, dopo il rilancio, nessuno chiama o rilancia.
+  let stealOpen = false;
 
   for (const a of hand.actions) {
     if (a.street !== "PRE") continue;
@@ -41,6 +44,19 @@ export function handStats(hand: Hand): Record<string, Counters> {
       c.foldTo3BetOpp++;
       if (a.kind === "fold") c.foldTo3Bet++;
     }
+    const pos = hand.positions[a.player];
+    if (n === 1 && raises === 0 && calls === 0 && (pos === "CO" || pos === "BTN" || pos === "SB")) {
+      c.stealOpp++;
+      if (a.kind === "raise") {
+        c.steal++;
+        stealOpen = true;
+      }
+    } else if (stealOpen && n === 1 && (pos === "SB" || pos === "BB")) {
+      c.foldToStealOpp++;
+      if (a.kind === "fold") c.foldToSteal++;
+    }
+    if (a.kind === "call") calls++;
+    if (a.kind === "call" || (a.kind === "raise" && raises > 0)) stealOpen = false;
 
     if (a.kind === "raise") {
       raises++;

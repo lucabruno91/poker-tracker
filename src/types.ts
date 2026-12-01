@@ -60,6 +60,12 @@ export interface Counters {
   threeBetOpp: number;
   foldTo3Bet: number;
   foldTo3BetOpp: number;
+  /** Apertura da CO, BTN o SB con il piatto non aperto (SPEC §6.5). */
+  stealOpp: number;
+  steal: number;
+  /** SB o BB davanti a uno steal, prima azione e nessuno in mezzo. */
+  foldToStealOpp: number;
+  foldToSteal: number;
   flops: number;
   wtsd: number;
   wsd: number;
