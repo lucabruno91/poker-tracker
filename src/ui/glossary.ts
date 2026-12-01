@@ -10,6 +10,8 @@ export const STAT_GLOSSARY: Record<StatKey, string> = {
   pfr: "Pre-Flop Raise: percentuale di mani in cui rilanci preflop.",
   threeBet: "3-bet: rilancio sopra un'apertura (il terzo «bet» preflop). Percentuale delle volte in cui lo fai quando ne hai l'occasione.",
   foldTo3Bet: "Percentuale delle volte in cui, dopo aver aperto, abbandoni la mano quando un avversario ti fa 3-bet.",
+  steal: "Steal: rilancio da CO, BTN o SB quando prima di te hanno foldato tutti, per rubare i bui. Percentuale sulle occasioni.",
+  foldToSteal: "Percentuale delle volte in cui, da SB o BB, abbandoni la mano contro uno steal (prima tua azione, nessuno ha chiamato o rilanciato in mezzo).",
   cbet: "Continuation bet: puntata al flop di chi ha rilanciato per ultimo preflop, quando nessuno ha ancora puntato. Percentuale sulle occasioni.",
   cbetTurn: "Seconda barrel: puntata al turn di chi ha fatto c-bet al flop senza essere rilanciato, quando nessuno ha ancora puntato al turn. Percentuale sulle occasioni.",
   foldCbet: "Percentuale delle volte in cui abbandoni la mano quando un avversario ti fa c-bet al flop (prima tua azione dopo la c-bet, finché nessuno l'ha rilanciata).",

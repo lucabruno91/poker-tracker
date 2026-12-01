@@ -28,6 +28,8 @@ export function heroStatsLine(c: Counters): string {
     `VPIP ${formatPct(d.vpip)}`,
     `PFR ${formatPct(d.pfr)}`,
     `3-bet ${formatPct(d.threeBet)} (${d.threeBet.cases} casi)`,
+    `Steal ${formatPct(d.steal)}`,
+    `Fold steal ${formatPct(d.foldToSteal)}`,
     `C-bet ${formatPct(d.cbet)}`,
     `C-bet turn ${formatPct(d.cbetTurn)}`,
     `Fold c-bet ${formatPct(d.foldCbet)}`,

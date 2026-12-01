@@ -22,6 +22,8 @@ describe("collegamenti alla teoria", () => {
       pfr: ["p-open", "hud-gen"],
       threeBet: ["p-3bet-ip", "p-bb-pol"],
       foldTo3Bet: ["p-react-3bet"],
+      steal: ["hud-popup-rfi", "p-open", "p-sbopen"],
+      foldToSteal: ["p-bb-rfi", "hud-popup-rfi"],
       cbet: ["post-cb-ip", "hud-cbet"],
       cbetTurn: ["hud-cbet"],
       foldCbet: ["hud-foldcb"],

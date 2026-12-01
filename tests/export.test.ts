@@ -40,7 +40,7 @@ describe("esportazione per Claude", () => {
     const lines = text.split("\n");
     expect(lines[0]).toBe("SESSIONE Duotable II — 2026-11-24 — 2 mani");
     expect(lines[1]).toBe("Risultato hero: −99,0 bb (−€1,98), ricariche €2,00, stack finale €2,02");
-    expect(lines[2]).toMatch(/^Hero: VPIP 100% · PFR 100% · 3-bet 100% \(1 casi\) · C-bet /);
+    expect(lines[2]).toMatch(/^Hero: VPIP 100% · PFR 100% · 3-bet 100% \(1 casi\) · Steal 100% · Fold steal 0% · C-bet /);
     expect(lines[3]).toBe("Avversari principali: VillainHU 2 mani 50/50 [Fish]");
     expect(lines[4]).toBe("");
     expect(lines[5]).toBe("MANI SELEZIONATE");
@@ -53,7 +53,7 @@ describe("esportazione per Claude", () => {
   });
 
   it("riga statistiche con valori mancanti", () => {
-    expect(heroStatsLine(emptyCounters())).toBe("VPIP — · PFR — · 3-bet — (0 casi) · C-bet — · C-bet turn — · Fold c-bet — · Raise c-bet — · WTSD — · W$SD — · AF —");
+    expect(heroStatsLine(emptyCounters())).toBe("VPIP — · PFR — · 3-bet — (0 casi) · Steal — · Fold steal — · C-bet — · C-bet turn — · Fold c-bet — · Raise c-bet — · WTSD — · W$SD — · AF —");
   });
 });
 

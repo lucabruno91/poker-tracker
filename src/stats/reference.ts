@@ -39,6 +39,16 @@ export const STAT_REFERENCES: Record<StatKey, StatReference> = {
     high: "Abbandoni troppo spesso contro la 3-bet: gli avversari possono sfruttarlo.",
     low: "Continui troppo spesso contro la 3-bet: rischi di pagare con mani dominate.",
   },
+  steal: {
+    name: "Steal", min: 0.3, max: 0.4, unit: "pct",
+    high: "Rubi i bui molto spesso: chi difende bene ti 3-betta e ti fa giocare piatti grandi fuori range.",
+    low: "Rubi poco i bui: da CO, BTN e SB apri più mani quando prima di te hanno foldato tutti.",
+  },
+  foldToSteal: {
+    name: "Fold contro steal", min: 0.6, max: 0.75, unit: "pct",
+    high: "Lasci troppo spesso i bui: chi apre da CO, BTN e SB guadagna anche con mani deboli.",
+    low: "Difendi molto i bui: attenzione a chiamare fuori posizione con mani che realizzano poco.",
+  },
   cbet: {
     name: "C-bet al flop", min: 0.55, max: 0.7, unit: "pct",
     high: "Fai c-bet quasi sempre: scegli meglio board e avversari.",
