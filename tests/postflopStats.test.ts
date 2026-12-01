@@ -167,7 +167,7 @@ describe("database versione 4", () => {
     const v4 = new PokerDB(name);
     await v4.open();
     opened.push(v4);
-    expect(v4.verno).toBe(4);
+    expect(v4.verno).toBe(5);
     const [s] = await v4.sessions.toArray();
     expect(s?.summary).toBe("Riepilogo scritto a mano");
     expect(s?.hero).toEqual(buildSession(hands, HERO).hero);

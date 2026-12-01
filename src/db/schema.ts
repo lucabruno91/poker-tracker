@@ -1,4 +1,4 @@
-import Dexie, { type Table } from "dexie";
+import Dexie, { type Table, type Transaction } from "dexie";
 import type { Hand, HandNote, PlayerProfile, Session } from "../types";
 import type { Status } from "../theory/data";
 import { buildSession, detectHero, groupHandsBySession } from "../stats/sessions";
@@ -43,20 +43,23 @@ export class PokerDB extends Dexie {
     });
     // v4: nuovi contatori postflop (SPEC §6.5) in Session.hero. Le sessioni
     // salvate si ricalcolano dalle mani, conservando i riepiloghi.
-    this.version(4)
-      .stores({})
-      .upgrade(async (tx) => {
-        const saved = (await tx.table("settings").get(HERO_KEY))?.value;
-        const hands: Hand[] = await tx.table("hands").toArray();
-        const hero = typeof saved === "string" && saved.trim() ? saved.trim() : detectHero(hands);
-        if (!hero) return;
-        const groups = groupHandsBySession(hands);
-        const sessions = tx.table("sessions");
-        for (const s of (await sessions.toArray()) as Session[]) {
-          const group = groups.get(s.id);
-          if (group) await sessions.put(buildSession(group, hero, s.summary));
-        }
-      });
+    this.version(4).stores({}).upgrade(recalcSessions);
+    // v5: contatori di steal e fold contro steal (SPEC §6.5), stesso ricalcolo.
+    this.version(5).stores({}).upgrade(recalcSessions);
+  }
+}
+
+/** Ricalcola i contatori dell'hero di ogni sessione salvata dalle sue mani, conservando il riepilogo. */
+async function recalcSessions(tx: Transaction): Promise<void> {
+  const saved = (await tx.table("settings").get(HERO_KEY))?.value;
+  const hands: Hand[] = await tx.table("hands").toArray();
+  const hero = typeof saved === "string" && saved.trim() ? saved.trim() : detectHero(hands);
+  if (!hero) return;
+  const groups = groupHandsBySession(hands);
+  const sessions = tx.table("sessions");
+  for (const s of (await sessions.toArray()) as Session[]) {
+    const group = groups.get(s.id);
+    if (group) await sessions.put(buildSession(group, hero, s.summary));
   }
 }
 
