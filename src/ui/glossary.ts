@@ -36,6 +36,7 @@ export const TERM_GLOSSARY = {
   bb100: "bb/100: big blind vinti ogni 100 mani giocate. È il tasso di vincita.",
   showdown: "Showdown: le mani arrivate alla fine, con le carte mostrate o buttate. «Senza showdown»: piatti vinti o persi prima, quando qualcuno ha abbandonato.",
   allInEv: "All-in EV (Expected Value): il risultato che avresti avuto se ogni all-in prima del river fosse stato pagato secondo la tua equity, non secondo le carte uscite. Toglie la fortuna degli all-in.",
+  rake: "Rake: la commissione che il sito trattiene da ogni piatto con flop (a NL2 il 5%, con un tetto per mano). Qui conta quello dei piatti che hai vinto tu.",
   sd100: "Deviazione standard in bb/100: quanto oscilla il risultato ogni 100 mani attorno alla media. Più è alta, più mani servono per capire il tuo vero win rate.",
   ci95: "Intervallo di confidenza al 95%: l'intervallo di valori del bb/100 in cui, con il 95% di probabilità, sta il tuo vero win rate. Si stringe all'aumentare delle mani.",
   allIn: "All-in: hai puntato (o chiamato) tutte le chips. Qui contano quelli heads-up prima del river, con le carte di entrambi note.",
