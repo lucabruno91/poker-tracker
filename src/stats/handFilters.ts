@@ -5,6 +5,7 @@ import { vpipPlayers } from "./headToHead";
 import { decisionOutcomeOfHand, type DecisionOutcome, type SpotKind } from "./preflopDecisions";
 import { compareHandIds } from "./sessions";
 import { preflopSituation, type Situation } from "./situations";
+import { flopPosition, potType, type FlopPosition, type PotType } from "./potTypes";
 import { GRID_ORDER, handClass } from "./startingHands";
 
 export type HandKind = "showdown" | "allin" | "vpip";
@@ -29,6 +30,10 @@ export interface HandFilter {
   opponent?: string;
   /** Situazione preflop dell'hero alla prima azione (SPEC §6.16). */
   situation?: Situation;
+  /** Tipo di piatto dal numero di rilanci preflop (SPEC §6.20). */
+  pot?: PotType;
+  /** Posizione dell'hero al flop: solo le mani in cui l'ha visto (SPEC §6.20). */
+  flopPos?: FlopPosition;
   sort: HandSort;
 }
 
@@ -105,6 +110,8 @@ export function filterHands(
       if (f.opponent === hero || !vpip.includes(hero) || !vpip.includes(f.opponent)) continue;
     }
     if (f.situation && preflopSituation(h, hero) !== f.situation) continue;
+    if (f.pot && potType(h) !== f.pot) continue;
+    if (f.flopPos && flopPosition(h, hero) !== f.flopPos) continue;
     out.push(h);
   }
   const bb = (h: Hand) => (h.net[hero] ?? 0) / h.bb;
@@ -127,6 +134,12 @@ const SITUATION_URL: Record<Situation, string> = { unopened: "non-aperto", limpe
 const SITUATION_TEXT: Record<Situation, string> = {
   unopened: "piatto non aperto", limped: "dopo un limp", raised: "contro un rilancio", threeBet: "contro 3-bet o più",
 };
+const POT_URL: Record<PotType, string> = { limped: "limp", single: "un-rilancio", threeBet: "3bet", fourBet: "4bet" };
+const POT_TEXT: Record<PotType, string> = {
+  limped: "piatto limpato", single: "piatto con un rilancio", threeBet: "piatto 3-bet", fourBet: "piatto 4-bet o più",
+};
+const FLOP_POS_URL: Record<FlopPosition, string> = { ip: "ip", oop: "oop" };
+const FLOP_POS_TEXT: Record<FlopPosition, string> = { ip: "in posizione al flop", oop: "fuori posizione al flop" };
 const fromUrl = <K extends string>(map: Record<K, string>, v: string | null): K | undefined =>
   (Object.keys(map) as K[]).find((k) => map[k] === v);
 
@@ -153,12 +166,14 @@ export function describeHandFilter(f: HandFilter): string {
   if (f.preflop) parts.push(PREFLOP_TEXT[f.preflop]);
   if (f.spot) parts.push(`spot ${SPOT_TEXT[f.spot]}`);
   if (f.situation) parts.push(SITUATION_TEXT[f.situation]);
+  if (f.pot) parts.push(POT_TEXT[f.pot]);
+  if (f.flopPos) parts.push(FLOP_POS_TEXT[f.flopPos]);
   if (f.opponent) parts.push(`contro ${f.opponent}`);
   if (SORT_TEXT[f.sort]) parts.push(`ordinate ${SORT_TEXT[f.sort]}`);
   return parts.join(", ");
 }
 
-/** Filtro letto dalla query dell'URL (`pos`, `tipo`, `esito`, `carte`, `tag`, `preflop`, `spot`, `situazione`, `contro`, `ordina`). */
+/** Filtro letto dalla query dell'URL (`pos`, `tipo`, `esito`, `carte`, `tag`, `preflop`, `spot`, `situazione`, `piatto`, `flop`, `contro`, `ordina`). */
 export function parseHandQuery(query: string): HandFilter {
   const p = new URLSearchParams(query);
   const f: HandFilter = { sort: "recent" };
@@ -180,6 +195,10 @@ export function parseHandQuery(query: string): HandFilter {
   if (spot) f.spot = spot;
   const situation = fromUrl(SITUATION_URL, p.get("situazione"));
   if (situation) f.situation = situation;
+  const pot = fromUrl(POT_URL, p.get("piatto"));
+  if (pot) f.pot = pot;
+  const flopPos = fromUrl(FLOP_POS_URL, p.get("flop"));
+  if (flopPos) f.flopPos = flopPos;
   const opponent = p.get("contro");
   if (opponent) f.opponent = opponent;
   const sort = p.get("ordina");
@@ -198,6 +217,8 @@ export function handQuery(f: HandFilter, page = 1): string {
   if (f.preflop) p.set("preflop", PREFLOP_URL[f.preflop]);
   if (f.spot) p.set("spot", SPOT_URL[f.spot]);
   if (f.situation) p.set("situazione", SITUATION_URL[f.situation]);
+  if (f.pot) p.set("piatto", POT_URL[f.pot]);
+  if (f.flopPos) p.set("flop", FLOP_POS_URL[f.flopPos]);
   if (f.opponent) p.set("contro", f.opponent);
   if (f.sort !== "recent") p.set("ordina", f.sort);
   if (page > 1) p.set("pagina", String(page));

@@ -27,6 +27,9 @@ import { resultsByFishCount, resultsByOpponentLabel } from "../src/stats/opponen
 import { countersFor } from "../src/stats/players";
 import { effectiveLabel } from "../src/labels/autoLabel";
 import { vpipPlayers } from "../src/stats/headToHead";
+import { cbetByContext, oopCbetNotLower, potType } from "../src/stats/potTypes";
+/** Ordine dei contatori della tabella c-bet per tipo di piatto nella SPEC §11. */
+const CBET_KEYS = ["flops", "cbet", "cbetOpp", "cbetTurn", "cbetTurnOpp", "foldCbet", "foldCbetOpp", "raiseCbet"] as const;
 import type { Counters, Hand } from "../src/types";
 
 interface Reference {
@@ -287,6 +290,27 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
     expect(byLabel.map((r) => [r.label, r.hands, r.netBb])).toEqual([
       ["Roccia", 6, -160.5], ["Fish", 49, 131.5], ["Balena", 51, -109], [null, 73, 17.5],
     ]);
+  });
+
+  it("c-bet per tipo di piatto (SPEC §6.20)", () => {
+    const rows = cbetByContext(hands, ref.hero);
+    const total = rows.reduce((a, r) => addInto(a, r.counters), emptyCounters());
+    const heroTotal = sessions.reduce((a, s) => addInto(a, s.hero), emptyCounters());
+    for (const k of ["cbet", "cbetOpp", "cbetTurn", "cbetTurnOpp", "foldCbet", "foldCbetOpp", "raiseCbet"] as const) {
+      expect(total[k], k).toBe(heroTotal[k]);
+    }
+    const limpedFlops = hands.filter((h) => potType(h) === "limped" && h.sawFlop).reduce((a, h) => a + (handStats(h)[ref.hero]?.flops ?? 0), 0);
+    expect(total.flops + limpedFlops).toBe(heroTotal.flops);
+    expect(limpedFlops).toBe(26);
+    expect(rows.map((r) => [r.pot, r.position, ...CBET_KEYS.map((k) => r.counters[k])])).toEqual([
+      ["single", "ip", 48, 17, 30, 4, 6, 1, 2, 0],
+      ["single", "oop", 55, 14, 23, 4, 9, 11, 14, 0],
+      ["threeBet", "ip", 5, 3, 3, 0, 0, 0, 1, 0],
+      ["threeBet", "oop", 7, 3, 6, 0, 0, 1, 1, 0],
+      ["fourBet", "ip", 0, 0, 0, 0, 0, 0, 0, 0],
+      ["fourBet", "oop", 1, 0, 0, 0, 0, 0, 0, 0],
+    ]);
+    expect(oopCbetNotLower(rows, 20)).toEqual(["single"]);
   });
 
   it("side pot", () => {
