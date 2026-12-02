@@ -19,6 +19,7 @@ import { WeekStatsTable } from "../WeekStats";
 import { SituationTable } from "../SituationTable";
 import { WinrateConfidenceBox } from "../WinrateConfidence";
 import { RakeBox } from "../RakeBox";
+import { OpponentTypeTables } from "../OpponentTypeTables";
 import { heroRake } from "../../stats/rake";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
@@ -158,6 +159,15 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
   const rake = useMemo(() => (hero ? heroRake(heroHands, hero) : null), [heroHands, hero]);
   const players = usePlayers(data.hands);
   const notes = useHandNotes();
+  // Etichetta effettiva di ogni avversario, calcolata una volta per nome.
+  const labelOf = useMemo(() => {
+    const cache = new Map<string, Label | null>();
+    return (name: string): Label | null => {
+      let l = cache.get(name);
+      if (l === undefined) cache.set(name, (l = labelFor(name, players, data.profiles).label));
+      return l;
+    };
+  }, [players, data.profiles]);
 
   // Linee nascoste del grafico, salvate tra le visite (impostazione `chartHidden`).
   const savedHidden = useLiveQuery(async () => (await db.settings.get(CHART_HIDDEN_KEY))?.value ?? null, []);
@@ -248,7 +258,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
                   handsById={handsById}
                   hero={hero}
                   onClear={() => setSelection(null)}
-                  labelOf={(name) => labelFor(name, players, data.profiles).label}
+                  labelOf={labelOf}
                   notes={notes}
                 />
               )}
@@ -284,6 +294,13 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
             <section className="card">
               <h2 style={{ marginTop: 0 }}>Dove vinci e dove perdi</h2>
               <SituationTable hands={heroHands} hero={hero} />
+            </section>
+          )}
+
+          {hero && (
+            <section className="card">
+              <h2 style={{ marginTop: 0 }}>Contro chi vinci</h2>
+              <OpponentTypeTables hands={heroHands} hero={hero} labelOf={labelOf} />
             </section>
           )}
 

@@ -350,6 +350,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 .ci-value { position: absolute; top: 0.1rem; width: 0.25rem; height: 1.2rem; margin-left: -0.125rem; border-radius: 2px; background: var(--paper); }
 .ci-value.pos { background: var(--clear); }
 .ci-value.neg { background: var(--red-text); }
+.label-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; margin-right: 0.45rem; vertical-align: -0.05rem; }
 .ci-facts { margin: 0 0 0.5rem; padding-left: 1.1rem; }
 
 /* --- Etichette */
