@@ -23,6 +23,10 @@ import { heroByStartingHand } from "../src/stats/startingHands";
 import { buildResultSeries, sessionRangeAt, summarizeRange } from "../src/stats/series";
 import { handResults, handsForMargin, winrateConfidence } from "../src/stats/variance";
 import { heroRake, rakeShares } from "../src/stats/rake";
+import { resultsByFishCount, resultsByOpponentLabel } from "../src/stats/opponentTypes";
+import { countersFor } from "../src/stats/players";
+import { effectiveLabel } from "../src/labels/autoLabel";
+import { vpipPlayers } from "../src/stats/headToHead";
 import type { Counters, Hand } from "../src/types";
 
 interface Reference {
@@ -267,6 +271,22 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
       expect(sum, h.id).toBe(h.winners.length > 0 ? h.rake : 0);
     }
     expect(heroRake(hands, ref.hero)).toEqual({ hands: 453, rake: 145, rakeBb: 72.5, rakedPots: 55 });
+  });
+
+  it("per tipo di avversario, con le etichette automatiche (SPEC §6.19)", () => {
+    const counters = countersFor(hands);
+    const labelOf = (name: string) => (counters.get(name) ? effectiveLabel(undefined, counters.get(name)!).label : null);
+    const byFish = resultsByFishCount(hands, ref.hero, labelOf);
+    expect(byFish.reduce((a, r) => a + r.hands, 0)).toBe(ref.totals.hands);
+    expect(byFish.reduce((a, r) => a + r.netBb, 0)).toBeCloseTo(ref.totals.netBb, 9);
+    const byLabel = resultsByOpponentLabel(hands, ref.hero, labelOf);
+    const played = hands.filter((h) => vpipPlayers(h).includes(ref.hero) && vpipPlayers(h).length > 1).length;
+    expect(played).toBe(135);
+    for (const r of byLabel) expect(r.hands).toBeLessThanOrEqual(played);
+    expect(byFish.map((r) => [r.fish, r.hands, r.netBb])).toEqual([[0, 42, -132], [1, 130, 190], [2, 195, -98.5], [3, 86, -117]]);
+    expect(byLabel.map((r) => [r.label, r.hands, r.netBb])).toEqual([
+      ["Roccia", 6, -160.5], ["Fish", 49, 131.5], ["Balena", 51, -109], [null, 73, 17.5],
+    ]);
   });
 
   it("side pot", () => {
