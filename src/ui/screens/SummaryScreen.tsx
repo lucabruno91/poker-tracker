@@ -18,6 +18,8 @@ import { PreflopSolverTable } from "../PreflopSolver";
 import { WeekStatsTable } from "../WeekStats";
 import { SituationTable } from "../SituationTable";
 import { WinrateConfidenceBox } from "../WinrateConfidence";
+import { RakeBox } from "../RakeBox";
+import { heroRake } from "../../stats/rake";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
 import { useAllInEv, type AllInEvState } from "../useAllInEv";
@@ -153,6 +155,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
   }, [sessions, handsById, hero]);
 
   const allIn = useAllInEv(heroHands, hero);
+  const rake = useMemo(() => (hero ? heroRake(heroHands, hero) : null), [heroHands, hero]);
   const players = usePlayers(data.hands);
   const notes = useHandNotes();
 
@@ -262,6 +265,13 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
             <h2 style={{ marginTop: 0 }}>Quanto è affidabile il bb/100</h2>
             <WinrateConfidenceBox cumulative={series.total} />
           </section>
+
+          {rake && (
+            <section className="card">
+              <h2 style={{ marginTop: 0 }}>Rake</h2>
+              <RakeBox rake={rake} net={net} netBb={totalBb} />
+            </section>
+          )}
 
           <section className="card">
             <h2 style={{ marginTop: 0 }}>Le tue statistiche</h2>
