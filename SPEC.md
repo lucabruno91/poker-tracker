@@ -436,6 +436,19 @@ Se l'hero non ha azioni preflop (il walk del BB, quando tutti foldano) la situaz
 
 **Riepilogo** (`resultsBySituation(hands, hero)`): per situazione e posizione dell'hero, mani, risultato in bb (`net / bb` di ogni mano) e bb/100, dal risultato peggiore. La somma dei risultati è il risultato dell'hero meno i walk.
 
+### 6.17 Affidabilità del bb/100
+
+Funzioni pure in `src/stats/variance.ts`, sui risultati in bb di ogni mano dell'hero (`net / bb`, le differenze successive della serie «Totale» del grafico, 6.9), quindi rispettano i filtri di periodo e stake (6.10). Con `n` mani, media `m` e deviazione standard campionaria `s` (divisore `n − 1`):
+
+- **bb/100** = `100 × m`;
+- **deviazione standard** in bb/100 = `10 × s` (`s × √100`);
+- **errore standard** del bb/100 = `100 × s / √n`;
+- **intervallo al 95%** = bb/100 ± `1,96 × errore standard` (quantile esatto `1,959963984540054`);
+- **probabilità di essere vincente** = `Φ(bb/100 / errore standard)`, con `Φ` la funzione di ripartizione della normale standard (approssimazione di Abramowitz-Stegun 7.1.26); con errore standard 0 vale 1, 0 o ½ secondo il segno;
+- **mani per un intervallo di ±M bb/100** = `⌈(1,96 × 100 × s / M)²⌉`, mostrato con M = 5 e arrotondato a due cifre significative («circa 190.000 mani»).
+
+Con meno di 2 mani non c'è stima; il riquadro la mostra da 100 mani in su, perché sotto la deviazione standard è troppo instabile. Le mani sono trattate come indipendenti e il risultato come normale: è l'approssimazione usata dai calcolatori di varianza.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 5:
@@ -478,6 +491,7 @@ Schermate:
 2. **Riepilogo**:
    - sessioni, mani, risultato (bb ed €), bb/100;
    - grafico del risultato cumulato in bb mano per mano, con linee verticali tra le sessioni. Un clic sul trattino colorato di una voce della legenda nasconde o rimostra quella linea: la scala verticale segue le linee visibili, l'ultima visibile non si può nascondere e la scelta resta salvata in `settings` (chiave `chartHidden`). Trascinando sul grafico si seleziona un tratto, cliccando una sessione; si può fare anche da tastiera, con i campi «dalla mano / alla mano» e i pulsanti «‹ Sessione precedente» e «Sessione successiva ›». Hanno un tooltip esplicativo, accanto c'è l'indicazione «sessione k di N», e risultano disattivati (restando raggiungibili con Tab, con il motivo nel tooltip) quando in quella direzione non c'è un'altra sessione, ad esempio con un filtro che ne lascia una sola. Sotto compaiono il riepilogo del tratto e l'elenco delle sue mani, che si aprono nel replayer; la pagina non scorre da sola, e la selezione si toglie con un clic fuori dal grafico e dal pannello, con Esc o cambiando i filtri. La selezione sta nell'URL (`#/?sel=115-190`, più l'impronta del filtro `f` se un filtro è attivo): aprendo una mano e tornando indietro si ricostruisce, e la pagina riprende la posizione di scorrimento; una selezione fatta con un filtro diverso viene ignorata;
+   - riquadro «Quanto è affidabile il bb/100» (6.17): bb/100 con l'intervallo al 95%, una barra con l'intervallo, lo zero e il valore stimato, la deviazione standard in bb/100, la probabilità di essere vincente e le mani necessarie per un intervallo di ±5 bb/100. Sotto le 100 mani: «Servono almeno 100 mani per stimare la varianza»;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati e, sotto ciascuno, i link alle voci di teoria (15.7). Sotto, con almeno due settimane, la tabella «Per settimana» (6.14): settimana ISO dalla più recente, dal–al, mani, bb/100, VPIP, PFR, 3-bet, Steal, C-bet, WTSD, W$SD. I valori fuori riferimento sono in rosso con una freccia (↑ troppo alto, ↓ troppo basso), tranne quelli con meno di 20 casi, che mostrano il numero di casi tra parentesi. I contatori sono la somma di `Session.hero` delle sessioni della settimana, quindi la tabella rispetta i filtri di periodo e stake;
    - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`). Sotto, con almeno due settimane, la tabella «Per settimana»: settimana ISO, dal–al, decisioni, deviazioni e miste con la loro quota, per vedere se le deviazioni calano.
    - riquadro «Dove vinci e dove perdi» (6.16): per situazione preflop e posizione, mani, risultato in bb e bb/100, dal peggiore; sotto le 20 mani «solo N mani». Rispetta i filtri di periodo e stake; il numero di mani apre la lista Mani con posizione e situazione (`#/mani?pos=BB&situazione=rilancio`).
@@ -595,6 +609,8 @@ Ultimo valore del grafico cumulato: −157,5 bb.
 | **Totale** | 453 | 156 | 113 | 4 | 16 | 150 | 6 | 8 | 142 | 34 | 16 | 37 | 62 | 98 | 44 |
 
 Statistiche risultanti: VPIP 34%, PFR 25%, 3-bet 11%, fold contro 3-bet 75% (8 casi), c-bet 60%, WTSD 24%, W$SD 47%, AF 2,2.
+
+Affidabilità del bb/100 (6.17) su tutte le 453 mani: bb/100 −34,77, deviazione standard 111,38 bb/100, errore standard 52,33, intervallo al 95% da −137,34 a +67,80, probabilità di essere vincente 25,3%, mani per un intervallo di ±5 bb/100: 190.635.
 
 ### Contatori di alcuni avversari (tutte le sessioni)
 
