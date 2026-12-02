@@ -22,6 +22,7 @@ import { playerByPosition } from "../src/stats/byPosition";
 import { heroByStartingHand } from "../src/stats/startingHands";
 import { buildResultSeries, sessionRangeAt, summarizeRange } from "../src/stats/series";
 import { handResults, handsForMargin, winrateConfidence } from "../src/stats/variance";
+import { heroRake, rakeShares } from "../src/stats/rake";
 import type { Counters, Hand } from "../src/types";
 
 interface Reference {
@@ -258,6 +259,14 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
     expect(ci.high).toBeCloseTo(67.802, 3);
     expect(ci.pPositive).toBeCloseTo(0.2532, 4);
     expect(handsForMargin(ci.sd100, 5)).toBe(190_635);
+  });
+
+  it("rake pagato (SPEC §6.18)", () => {
+    for (const h of hands) {
+      const sum = Object.values(rakeShares(h)).reduce((a, b) => a + b, 0);
+      expect(sum, h.id).toBe(h.winners.length > 0 ? h.rake : 0);
+    }
+    expect(heroRake(hands, ref.hero)).toEqual({ hands: 453, rake: 145, rakeBb: 72.5, rakedPots: 55 });
   });
 
   it("side pot", () => {
