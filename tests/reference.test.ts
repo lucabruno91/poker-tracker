@@ -21,6 +21,7 @@ import { groupEvenings } from "../src/stats/evenings";
 import { playerByPosition } from "../src/stats/byPosition";
 import { heroByStartingHand } from "../src/stats/startingHands";
 import { buildResultSeries, sessionRangeAt, summarizeRange } from "../src/stats/series";
+import { handResults, handsForMargin, winrateConfidence } from "../src/stats/variance";
 import type { Counters, Hand } from "../src/types";
 
 interface Reference {
@@ -245,6 +246,19 @@ describe.skipIf(!enabled)("valori di riferimento (fixture reali)", () => {
       expect([...seen].sort()).toEqual([...opp.tables].sort());
     });
   }
+
+  it("affidabilità del bb/100 (SPEC §6.17)", () => {
+    const series = buildResultSeries(sessions, new Map(hands.map((h) => [h.id, h])), ref.hero);
+    const results = handResults(series.total);
+    expect(results).toHaveLength(ref.totals.hands);
+    const ci = winrateConfidence(results)!;
+    expect(ci.bb100).toBeCloseTo((100 * ref.totals.netBb) / ref.totals.hands, 9);
+    expect(ci.sd100).toBeCloseTo(111.384, 3);
+    expect(ci.low).toBeCloseTo(-137.339, 3);
+    expect(ci.high).toBeCloseTo(67.802, 3);
+    expect(ci.pPositive).toBeCloseTo(0.2532, 4);
+    expect(handsForMargin(ci.sd100, 5)).toBe(190_635);
+  });
 
   it("side pot", () => {
     const { handId, heroNet, heroCollectedLines, sittingOut } = ref.sidePot;
