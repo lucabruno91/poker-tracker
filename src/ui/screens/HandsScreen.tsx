@@ -5,6 +5,7 @@ import {
 } from "../../stats/handFilters";
 import { SPOT_KIND_LABEL, SPOT_KINDS, type SpotKind } from "../../stats/preflopDecisions";
 import { SITUATION_LABEL, SITUATIONS, type Situation } from "../../stats/situations";
+import { FLOP_POSITION_LABEL, POT_TYPE_LABEL, POT_TYPES, type FlopPosition, type PotType } from "../../stats/potTypes";
 import { POSITION_ORDER } from "../../stats/byPosition";
 import { HAND_TAGS, type Hand, type HandTag, type Position } from "../../types";
 import { signClass } from "../components";
@@ -162,6 +163,23 @@ export function HandsScreen({ data, query }: { data: AppData; query: string }) {
                 {SITUATION_LABEL[s]}
               </option>
             ))}
+          </select>
+
+          <label htmlFor="hf-pot">Piatto</label>
+          <select id="hf-pot" value={f.pot ?? ""} onChange={(e) => update({ pot: (e.target.value || undefined) as PotType | undefined })}>
+            <option value="">Tutti</option>
+            {POT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {POT_TYPE_LABEL[t]}
+              </option>
+            ))}
+          </select>
+
+          <label htmlFor="hf-flop">Al flop</label>
+          <select id="hf-flop" value={f.flopPos ?? ""} onChange={(e) => update({ flopPos: (e.target.value || undefined) as FlopPosition | undefined })}>
+            <option value="">Comunque</option>
+            <option value="ip">{FLOP_POSITION_LABEL.ip}</option>
+            <option value="oop">{FLOP_POSITION_LABEL.oop}</option>
           </select>
 
           <label htmlFor="hf-sort">Ordina</label>

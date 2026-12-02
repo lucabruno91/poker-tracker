@@ -20,6 +20,7 @@ import { SituationTable } from "../SituationTable";
 import { WinrateConfidenceBox } from "../WinrateConfidence";
 import { RakeBox } from "../RakeBox";
 import { OpponentTypeTables } from "../OpponentTypeTables";
+import { CbetContextTable } from "../CbetContextTable";
 import { heroRake } from "../../stats/rake";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
@@ -294,6 +295,13 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
             <section className="card">
               <h2 style={{ marginTop: 0 }}>Dove vinci e dove perdi</h2>
               <SituationTable hands={heroHands} hero={hero} />
+            </section>
+          )}
+
+          {hero && (
+            <section className="card">
+              <h2 style={{ marginTop: 0 }}>C-bet per tipo di piatto</h2>
+              <CbetContextTable hands={heroHands} hero={hero} />
             </section>
           )}
 

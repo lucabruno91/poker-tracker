@@ -465,6 +465,16 @@ Funzioni pure in `src/stats/opponentTypes.ts`, con l'etichetta **effettiva di og
 - **Per etichetta** (`resultsByOpponentLabel`): per ogni etichetta, le mani in cui l'hero e almeno un avversario con quell'etichetta sono VPIP (come in 6.13), con risultato dell'hero in bb (sommato mano per mano) e bb/100. Una mano multiway conta una volta per ogni etichetta presente tra gli avversari VPIP, quindi la somma delle righe può superare le mani giocate. Ordine delle etichette (sezione 5), poi «senza etichetta»; solo le righe con mani.
 - **Per fish al tavolo** (`resultsByFishCount`): tutte le mani dell'hero, divise per il numero di avversari **seduti nella mano** (non solo VPIP) con etichetta Fish o Balena: 0, 1, 2, 3 o più. La somma delle righe è il risultato dell'hero.
 
+### 6.20 Tipo di piatto e c-bet per contesto
+
+Funzioni pure in `src/stats/potTypes.ts`. Si calcolano dalle mani (con `handStats`, 6.5): nessun contatore nuovo nelle sessioni salvate.
+
+- **Tipo di piatto** (`potType`), dal numero di `raise` preflop di tutti i giocatori: 0 con almeno un `call` → **limpato**; 1 → **un rilancio**; 2 → **3-bet**; 3 o più → **4-bet o più**. Il walk (nessun rilancio, nessun call) non ha tipo.
+- **Giocatori al flop** (`flopPlayers`): se c'è il flop, i giocatori della mano che non hanno foldato preflop (compresi quelli all-in).
+- **Posizione al flop** (`flopPosition`): **in posizione** se il giocatore parla per ultimo dopo il flop tra chi l'ha visto, nell'ordine SB, BB, EP, UTG, HJ, CO, BTN (in heads-up il BTN è anche SB e parla per ultimo); altrimenti **fuori posizione**; nessuna se non ha visto il flop. Nei piatti multiway «in posizione» vuol dire ultimo di tutti.
+- **C-bet per contesto** (`cbetByContext`): per tipo di piatto (un rilancio, 3-bet, 4-bet o più) e posizione al flop, la somma dei contatori di 6.5 delle mani in cui il giocatore ha visto il flop: `flops`, `cbet`/`cbetOpp`, `cbetTurn`/`cbetTurnOpp`, `foldCbet`/`raiseCbet`/`foldCbetOpp`. Le righe di un rilancio e 3-bet ci sono sempre; quelle 4-bet solo se c'è almeno un flop. Nei piatti limpati non c'è c-bet, quindi la somma delle righe dà i contatori c-bet complessivi.
+- **Segnale** (`oopCbetNotLower`): per un tipo di piatto, la c-bet fuori posizione è **maggiore o uguale** a quella in posizione, con almeno 20 occasioni in entrambe. La voce di teoria «C-bet» (HUD) lo indica come segno di una strategia che non si adatta allo spot.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 5:
@@ -510,6 +520,7 @@ Schermate:
    - riquadro «Quanto è affidabile il bb/100» (6.17): bb/100 con l'intervallo al 95%, una barra con l'intervallo, lo zero e il valore stimato, la deviazione standard in bb/100, la probabilità di essere vincente e le mani necessarie per un intervallo di ±5 bb/100. Sotto le 100 mani: «Servono almeno 100 mani per stimare la varianza»;
    - riquadro «Rake» (6.18): rake pagato (€, bb, bb/100, piatti), risultato senza rake (€, bb, bb/100), quota delle vincite che va in rake e link alla voce di teoria «Rake»;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati e, sotto ciascuno, i link alle voci di teoria (15.7). Sotto, con almeno due settimane, la tabella «Per settimana» (6.14): settimana ISO dalla più recente, dal–al, mani, bb/100, VPIP, PFR, 3-bet, Steal, C-bet, WTSD, W$SD. I valori fuori riferimento sono in rosso con una freccia (↑ troppo alto, ↓ troppo basso), tranne quelli con meno di 20 casi, che mostrano il numero di casi tra parentesi. I contatori sono la somma di `Session.hero` delle sessioni della settimana, quindi la tabella rispetta i filtri di periodo e stake;
+   - riquadro «C-bet per tipo di piatto» (6.20): righe piatto × posizione al flop, con flop visti, c-bet al flop e al turn, fold e raise contro c-bet (casi tra parentesi sotto i 20). Con il segnale, la c-bet fuori posizione è in rosso con «non più bassa che in posizione». I flop visti aprono la lista Mani (`#/mani?piatto=3bet&flop=oop`). Sotto, i link alle voci di teoria sulla c-bet. Rispetta i filtri di periodo e stake;
    - riquadro «Contro chi vinci» (6.19): tabella «Per etichetta dell'avversario» (pallino del colore dell'etichetta e link alla sua voce Table Score, 15.7) e tabella «Per fish al tavolo» («Nessuno», 1, 2, «3 o più»), con mani, risultato in bb e bb/100; sotto le 20 mani «solo N mani». Rispetta i filtri di periodo e stake;
    - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`). Sotto, con almeno due settimane, la tabella «Per settimana»: settimana ISO, dal–al, decisioni, deviazioni e miste con la loro quota, per vedere se le deviazioni calano.
    - riquadro «Dove vinci e dove perdi» (6.16): per situazione preflop e posizione, mani, risultato in bb e bb/100, dal peggiore; sotto le 20 mani «solo N mani». Rispetta i filtri di periodo e stake; il numero di mani apre la lista Mani con posizione e situazione (`#/mani?pos=BB&situazione=rilancio`).
@@ -524,7 +535,7 @@ Schermate:
 4. **Avversari** — ricerca per nome o etichetta, ordinamento per mani / VPIP / tuo risultato / ultima sessione; riga con nome, mani, VPIP/PFR, tuo risultato contro di lui (6.13), etichetta, con «auto: <etichetta>» quando l'automatica è diversa (6.6; il tooltip ne spiega il motivo). Dettaglio: tutte le statistiche, tabella «Per posizione» (6.7) su tutte le sue mani, riquadro «Contro di te» (6.13), sessioni in cui è comparso, mani mostrate allo showdown, nota di Claude, etichetta e nota modificabili.
 5. **Mani**: elenco di tutte le mani dell'hero.
    - Rispetta i filtri di periodo e stake.
-   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`. Situazione preflop (6.16): `situazione=non-aperto|limp|rilancio|3bet`. Avversario (6.13): `contro=<nome>`, mostrato sopra i filtri come «Contro: <nome> ✕».
+   - Filtri propri: posizione; tipo (arrivate allo showdown, con un all-in in cui l'hero non ha foldato, VPIP); risultato (vinte o perse); carte, a testo libero («AK» = AKs e AKo, «AKs», «QQ», maiuscole e ordine indifferenti); preflop (6.15: spot da solver, deviazioni, miste, in linea; conta l'esito peggiore della mano) e tipo di spot. Nell'URL: `preflop=solver|deviazioni|miste|in-linea`, `spot=apertura|limp|rilancio|3bet`. Situazione preflop (6.16): `situazione=non-aperto|limp|rilancio|3bet`. Tipo di piatto (6.20): `piatto=limp|un-rilancio|3bet|4bet`; posizione dell'hero al flop: `flop=ip|oop` (solo le mani in cui l'ha visto). Avversario (6.13): `contro=<nome>`, mostrato sopra i filtri come «Contro: <nome> ✕».
    - Ordinamento: più recenti, piatto più grande (in bb), perdite o vincite maggiori.
    - Paginazione da 50.
    - I filtri restano nell'URL. Cliccando una riga si apre la mano e, da lì, «mano precedente / successiva» segue la stessa lista.
@@ -633,6 +644,19 @@ Affidabilità del bb/100 (6.17) su tutte le 453 mani: bb/100 −34,77, deviazion
 Rake pagato dall'hero (6.18) su tutte le 453 mani: €1,45 = 72,5 bb (16,0 bb/100) in 55 piatti, su €7,62 di rake totale delle stesse mani; risultato senza rake −€1,70 = −85,0 bb (−18,8 bb/100). Su ogni mano delle fixture la somma delle quote è il rake.
 
 Per tipo di avversario (6.19), con le sole etichette automatiche (nessun profilo): 135 mani giocate contro almeno un avversario VPIP. Per etichetta: Roccia 6 mani −160,5 bb, Fish 49 mani +131,5 bb, Balena 51 mani −109,0 bb, senza etichetta 73 mani +17,5 bb. Per fish al tavolo: nessuno 42 mani −132,0 bb, 1 → 130 mani +190,0 bb, 2 → 195 mani −98,5 bb, 3 o più 86 mani −117,0 bb.
+
+C-bet per tipo di piatto (6.20) dell'hero, nell'ordine flops, cbet, cbetOpp, cbetTurn, cbetTurnOpp, foldCbet, foldCbetOpp, raiseCbet:
+
+| Piatto | Al flop | Contatori |
+|---|---|---|
+| Un rilancio | in posizione | 48, 17, 30, 4, 6, 1, 2, 0 |
+| Un rilancio | fuori posizione | 55, 14, 23, 4, 9, 11, 14, 0 |
+| 3-bet | in posizione | 5, 3, 3, 0, 0, 0, 1, 0 |
+| 3-bet | fuori posizione | 7, 3, 6, 0, 0, 1, 1, 0 |
+| 4-bet o più | in posizione | 0, 0, 0, 0, 0, 0, 0, 0 |
+| 4-bet o più | fuori posizione | 1, 0, 0, 0, 0, 0, 0, 0 |
+
+Altri 26 flop sono in piatti limpati. Le somme danno i contatori c-bet della tabella dell'hero. Segnale: nei piatti con un rilancio la c-bet fuori posizione (14/23, 61%) non è più bassa di quella in posizione (17/30, 57%).
 
 ### Contatori di alcuni avversari (tutte le sessioni)
 
