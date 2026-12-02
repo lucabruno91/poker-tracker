@@ -458,6 +458,13 @@ Funzioni pure in `src/stats/rake.ts`. Il rake di un piatto lo paga **chi lo vinc
 
 Il riquadro del Riepilogo usa le mani delle sessioni filtrate (6.10): rake pagato in euro, in bb e in bb/100 (`100 × bb / mani`); risultato senza rake in euro (`net + rake`), in bb e in bb/100; se il risultato senza rake è positivo, la quota che va in rake (`rake in bb / risultato senza rake in bb`), oppure, se il risultato reale non è positivo, «Senza il rake saresti in attivo».
 
+### 6.19 Risultato per tipo di avversario
+
+Funzioni pure in `src/stats/opponentTypes.ts`, con l'etichetta **effettiva di oggi** di ogni avversario (6.6: utente > Claude > automatica, calcolata su tutte le mani in archivio), non quella che aveva al momento della mano.
+
+- **Per etichetta** (`resultsByOpponentLabel`): per ogni etichetta, le mani in cui l'hero e almeno un avversario con quell'etichetta sono VPIP (come in 6.13), con risultato dell'hero in bb (sommato mano per mano) e bb/100. Una mano multiway conta una volta per ogni etichetta presente tra gli avversari VPIP, quindi la somma delle righe può superare le mani giocate. Ordine delle etichette (sezione 5), poi «senza etichetta»; solo le righe con mani.
+- **Per fish al tavolo** (`resultsByFishCount`): tutte le mani dell'hero, divise per il numero di avversari **seduti nella mano** (non solo VPIP) con etichetta Fish o Balena: 0, 1, 2, 3 o più. La somma delle righe è il risultato dell'hero.
+
 ## 7. Persistenza
 
 Database IndexedDB tramite Dexie, nome `poker-tracker`, versione 5:
@@ -503,6 +510,7 @@ Schermate:
    - riquadro «Quanto è affidabile il bb/100» (6.17): bb/100 con l'intervallo al 95%, una barra con l'intervallo, lo zero e il valore stimato, la deviazione standard in bb/100, la probabilità di essere vincente e le mani necessarie per un intervallo di ±5 bb/100. Sotto le 100 mani: «Servono almeno 100 mani per stimare la varianza»;
    - riquadro «Rake» (6.18): rake pagato (€, bb, bb/100, piatti), risultato senza rake (€, bb, bb/100), quota delle vincite che va in rake e link alla voce di teoria «Rake»;
    - riquadro «Le tue statistiche» con i valori fuori riferimento evidenziati e, sotto ciascuno, i link alle voci di teoria (15.7). Sotto, con almeno due settimane, la tabella «Per settimana» (6.14): settimana ISO dalla più recente, dal–al, mani, bb/100, VPIP, PFR, 3-bet, Steal, C-bet, WTSD, W$SD. I valori fuori riferimento sono in rosso con una freccia (↑ troppo alto, ↓ troppo basso), tranne quelli con meno di 20 casi, che mostrano il numero di casi tra parentesi. I contatori sono la somma di `Session.hero` delle sessioni della settimana, quindi la tabella rispetta i filtri di periodo e stake;
+   - riquadro «Contro chi vinci» (6.19): tabella «Per etichetta dell'avversario» (pallino del colore dell'etichetta e link alla sua voce Table Score, 15.7) e tabella «Per fish al tavolo» («Nessuno», 1, 2, «3 o più»), con mani, risultato in bb e bb/100; sotto le 20 mani «solo N mani». Rispetta i filtri di periodo e stake;
    - riquadro «Preflop contro il solver» (6.15): per spot e posizione, decisioni, in linea, miste e deviazioni (con la quota). Rispetta i filtri di periodo e stake; ogni conteggio apre la lista Mani con posizione, spot ed esito (`#/mani?pos=HJ&spot=apertura&preflop=deviazioni`). Sotto, con almeno due settimane, la tabella «Per settimana»: settimana ISO, dal–al, decisioni, deviazioni e miste con la loro quota, per vedere se le deviazioni calano.
    - riquadro «Dove vinci e dove perdi» (6.16): per situazione preflop e posizione, mani, risultato in bb e bb/100, dal peggiore; sotto le 20 mani «solo N mani». Rispetta i filtri di periodo e stake; il numero di mani apre la lista Mani con posizione e situazione (`#/mani?pos=BB&situazione=rilancio`).
 3. **Sessioni** — elenco dalla più recente: data, tavolo, mani, risultato, ricariche. Tre viste, con la scelta salvata in `settings` (chiave `sessionsView`): «Per tavolo», «Per serata» (6.3) e **«Calendario»** (6.14):
@@ -623,6 +631,8 @@ Statistiche risultanti: VPIP 34%, PFR 25%, 3-bet 11%, fold contro 3-bet 75% (8 c
 Affidabilità del bb/100 (6.17) su tutte le 453 mani: bb/100 −34,77, deviazione standard 111,38 bb/100, errore standard 52,33, intervallo al 95% da −137,34 a +67,80, probabilità di essere vincente 25,3%, mani per un intervallo di ±5 bb/100: 190.635.
 
 Rake pagato dall'hero (6.18) su tutte le 453 mani: €1,45 = 72,5 bb (16,0 bb/100) in 55 piatti, su €7,62 di rake totale delle stesse mani; risultato senza rake −€1,70 = −85,0 bb (−18,8 bb/100). Su ogni mano delle fixture la somma delle quote è il rake.
+
+Per tipo di avversario (6.19), con le sole etichette automatiche (nessun profilo): 135 mani giocate contro almeno un avversario VPIP. Per etichetta: Roccia 6 mani −160,5 bb, Fish 49 mani +131,5 bb, Balena 51 mani −109,0 bb, senza etichetta 73 mani +17,5 bb. Per fish al tavolo: nessuno 42 mani −132,0 bb, 1 → 130 mani +190,0 bb, 2 → 195 mani −98,5 bb, 3 o più 86 mani −117,0 bb.
 
 ### Contatori di alcuni avversari (tutte le sessioni)
 
