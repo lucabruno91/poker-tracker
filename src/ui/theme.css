@@ -343,6 +343,15 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 .stat-note { font-size: 0.75rem; color: var(--muted-text); font-style: italic; margin-top: 0.2rem; }
 .stat-theory { font-size: 0.75rem; color: var(--muted-text); line-height: 1.35; margin-top: 0.3rem; }
 
+/* Intervallo di confidenza del bb/100 (SPEC §6.17) */
+.ci-bar { position: relative; height: 1.4rem; margin: 0.4rem 0 0.8rem; border-bottom: 1px solid var(--ink-line); }
+.ci-range { position: absolute; top: 0.35rem; height: 0.7rem; border-radius: 4px; background: color-mix(in srgb, var(--gold) 35%, transparent); border: 1px solid var(--gold); box-sizing: border-box; }
+.ci-zero { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--muted); }
+.ci-value { position: absolute; top: 0.1rem; width: 0.25rem; height: 1.2rem; margin-left: -0.125rem; border-radius: 2px; background: var(--paper); }
+.ci-value.pos { background: var(--clear); }
+.ci-value.neg { background: var(--red-text); }
+.ci-facts { margin: 0 0 0.5rem; padding-left: 1.1rem; }
+
 /* --- Etichette */
 .label {
   display: inline-block;

@@ -17,6 +17,7 @@ import { PositionTable } from "../PositionTable";
 import { PreflopSolverTable } from "../PreflopSolver";
 import { WeekStatsTable } from "../WeekStats";
 import { SituationTable } from "../SituationTable";
+import { WinrateConfidenceBox } from "../WinrateConfidence";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
 import { useAllInEv, type AllInEvState } from "../useAllInEv";
@@ -255,6 +256,11 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
               showdown; «senza showdown»: piatti vinti o persi prima. Una linea senza showdown in discesa di solito vuol dire
               che abbandoni troppo spesso o che i tuoi bluff non passano.
             </p>
+          </section>
+
+          <section className="card">
+            <h2 style={{ marginTop: 0 }}>Quanto è affidabile il bb/100</h2>
+            <WinrateConfidenceBox cumulative={series.total} />
           </section>
 
           <section className="card">
