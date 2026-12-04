@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterSignature, parseSelection, selectionQuery } from "../src/ui/selectionUrl";
+import { filterSignature, parseApplied, parseSelection, selectionQuery } from "../src/ui/selectionUrl";
 import { NO_FILTER } from "../src/stats/filters";
 import { normalizeHash, parseRoute, pathOf } from "../src/ui/router";
 
@@ -14,6 +14,16 @@ describe("selezione nell'URL", () => {
     expect(parseSelection(q, sig, 453)).toEqual([114, 189]);
     expect(selectionQuery(null, sig)).toBe("");
     expect(parseSelection("", sig, 453)).toBeNull();
+  });
+
+  it("selezione applicata a tutto il Riepilogo: `applica=1`", () => {
+    const q = selectionQuery([114, 189], sig, true);
+    expect(q).toBe("sel=115-190&applica=1");
+    expect(parseApplied(q)).toBe(true);
+    expect(parseSelection(q, sig, 453)).toEqual([114, 189]);
+    expect(parseApplied(selectionQuery([114, 189], sig))).toBe(false);
+    expect(selectionQuery(null, sig, true)).toBe(""); // senza selezione non c'è niente da applicare
+    expect(parseApplied("applica=0")).toBe(false);
   });
 
   it("con un filtro l'impronta va nell'URL", () => {

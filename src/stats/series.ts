@@ -1,5 +1,5 @@
 import type { Hand, Session } from "../types";
-import { compareHandIds } from "./sessions";
+import { buildSession, compareHandIds } from "./sessions";
 
 export interface ResultSeries {
   /** Risultato cumulato in bb dopo ogni mano dell'hero. */
@@ -116,4 +116,42 @@ export function summarizeRange(series: ResultSeries, a: number, b: number): Rang
     showdownBb: diff(series.showdown),
     nonShowdownBb: diff(series.nonShowdown),
   };
+}
+
+/**
+ * Sessioni ridotte al tratto [from, to] della serie (SPEC §6.9, «Applica al
+ * riepilogo»), nell'ordine del grafico. Una sessione tutta dentro il tratto
+ * resta quella originale; una toccata solo in parte si ricostruisce con le
+ * sole mani dell'hero nel tratto (§6.3), così contatori, risultato e ricariche
+ * tra mani del tratto restano coerenti. Funzione pura.
+ */
+export function scopeSessions(
+  sessions: Session[],
+  series: ResultSeries,
+  from: number,
+  to: number,
+  handsById: Map<string, Hand>,
+  hero: string,
+): Session[] {
+  const byId = new Map(sessions.map((s) => [s.id, s]));
+  const n = series.total.length;
+  const out: Session[] = [];
+  series.sessionIds.forEach((id, i) => {
+    const start = series.sessionStarts[i] ?? n;
+    const end = (series.sessionStarts[i + 1] ?? n) - 1;
+    const a = Math.max(start, from);
+    const b = Math.min(end, to);
+    if (a > b) return; // fuori dal tratto, o sessione senza mani dell'hero
+    const original = byId.get(id);
+    if (original && a === start && b === end) {
+      out.push(original);
+      return;
+    }
+    const hands = series.handIds
+      .slice(a, b + 1)
+      .map((h) => handsById.get(h))
+      .filter((h): h is Hand => h !== undefined);
+    if (hands.length > 0) out.push(buildSession(hands, hero));
+  });
+  return out;
 }
