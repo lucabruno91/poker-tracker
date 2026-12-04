@@ -85,6 +85,13 @@ describe("riquadro «C-bet per tipo di piatto»", () => {
     );
   });
 
+  it("senza link alla lista Mani quando la selezione del grafico è applicata", () => {
+    render(<CbetContextTable hands={hands} hero="HeroPlayer" links={false} />);
+    const table = screen.getByRole("table", { name: "C-bet per tipo di piatto e posizione" });
+    expect(within(table).queryAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/mani"))).toEqual([]);
+    expect(within(within(table).getAllByRole("row")[4]!).getAllByRole("cell")[2]?.textContent).toBe("1");
+  });
+
   it("senza flop in piatti rilanciati", () => {
     render(<CbetContextTable hands={hands.filter((h) => h.id.endsWith("11"))} hero="HeroPlayer" />);
     expect(screen.getByText("Nessun flop visto in un piatto rilanciato.")).toBeTruthy();

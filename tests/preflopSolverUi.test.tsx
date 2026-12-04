@@ -19,6 +19,13 @@ describe("riquadro «Preflop contro il solver»", () => {
     expect(within(row).getByRole("link", { name: /^Decisioni: 3/ }).getAttribute("href")).toBe("#/mani?pos=HJ&preflop=solver&spot=apertura");
   });
 
+  it("senza link alla lista Mani quando la selezione del grafico è applicata", () => {
+    render(<PreflopSolverTable hands={[openHJ("Kh 4h"), openHJ("5c 5d"), openHJ("9s 8s")]} hero={HERO} links={false} />);
+    const row = screen.getByRole("row", { name: /Apertura HJ/ });
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent).slice(0, 6)).toEqual(["Apertura", "HJ", "3", "1", "1", "1 (33%)"]);
+    expect(within(row).queryAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("#/mani"))).toEqual([]);
+  });
+
   it("senza spot da solver", () => {
     render(<PreflopSolverTable hands={[]} hero={HERO} />);
     expect(screen.getByText(/Nessuna decisione/)).toBeTruthy();

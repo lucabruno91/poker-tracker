@@ -558,6 +558,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 /* --- Selezione nel grafico */
 .selection-panel { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--ink-line); }
 .selection-panel > .row { margin-bottom: 0.5rem; }
+.scope-bar { padding: 0.75rem 1rem; border-color: var(--gold); }
 
 /* --- Legenda: mostra/nascondi le linee */
 .legend-toggle {
