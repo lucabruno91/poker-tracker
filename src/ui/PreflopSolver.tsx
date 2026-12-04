@@ -23,9 +23,11 @@ const share = (n: number, of: number) => `${Math.round((100 * n) / of)}%`;
 
 const OUTCOME_CLASS: Record<DecisionOutcome, string> = { inline: "pos", mixed: "", deviation: "neg" };
 
-/** Conteggio che apre la lista Mani con quelle decisioni; lo zero resta testo. */
-function CountLink({ n, row, preflop, label }: { n: number; row: DecisionSummaryRow; preflop: PreflopFilter; label: string }) {
+/** Conteggio che apre la lista Mani con quelle decisioni; lo zero, e tutto senza `links`, resta testo. */
+function CountLink(props: { n: number; row: DecisionSummaryRow; preflop: PreflopFilter; label: string; links: boolean }) {
+  const { n, row, preflop, label, links } = props;
   if (n === 0) return <span className="muted">0</span>;
+  if (!links) return <>{n}</>;
   const q = handQuery({ sort: "recent", position: row.position, spot: row.kind, preflop });
   return (
     <a href={href.hands(q)} aria-label={`${label}: ${n}, ${SPOT_KIND_LABEL[row.kind].toLowerCase()} da ${row.position}`}>
@@ -34,8 +36,11 @@ function CountLink({ n, row, preflop, label }: { n: number; row: DecisionSummary
   );
 }
 
-/** Riquadro del Riepilogo: decisioni preflop dell'hero contro le tabelle da solver (SPEC §6.15). */
-export function PreflopSolverTable({ hands, hero }: { hands: Hand[]; hero: string }) {
+/**
+ * Riquadro del Riepilogo: decisioni preflop dell'hero contro le tabelle da solver (SPEC §6.15).
+ * `links` falso: i conteggi sono testo, senza link alla lista Mani.
+ */
+export function PreflopSolverTable({ hands, hero, links = true }: { hands: Hand[]; hero: string; links?: boolean }) {
   const rows = useMemo(() => summarizeDecisions(hands, hero), [hands, hero]);
   if (rows.length === 0) return <p className="muted">Nessuna decisione in uno spot con tabella da solver.</p>;
   const total = rows.reduce(
@@ -65,16 +70,16 @@ export function PreflopSolverTable({ hands, hero }: { hands: Hand[]; hero: strin
                 <Term tip={POSITION_GLOSSARY[r.position]}>{r.position}</Term>
               </td>
               <td className="num">
-                <CountLink n={r.hands} row={r} preflop="solver" label="Decisioni" />
+                <CountLink links={links} n={r.hands} row={r} preflop="solver" label="Decisioni" />
               </td>
               <td className="num">
-                <CountLink n={r.inline} row={r} preflop="inline" label="In linea" />
+                <CountLink links={links} n={r.inline} row={r} preflop="inline" label="In linea" />
               </td>
               <td className="num">
-                <CountLink n={r.mixed} row={r} preflop="mixed" label="Miste" />
+                <CountLink links={links} n={r.mixed} row={r} preflop="mixed" label="Miste" />
               </td>
               <td className="num">
-                <CountLink n={r.deviation} row={r} preflop="deviation" label="Deviazioni" />
+                <CountLink links={links} n={r.deviation} row={r} preflop="deviation" label="Deviazioni" />
                 <span className="muted small"> ({share(r.deviation, r.hands)})</span>
               </td>
               <td className="small">

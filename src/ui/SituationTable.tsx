@@ -11,8 +11,11 @@ import { Term } from "./Term";
 
 const handsText = (n: number) => `${n} ${n === 1 ? "mano" : "mani"}`;
 
-/** Riquadro del Riepilogo: risultato dell'hero per situazione preflop e posizione, dal peggiore (SPEC §6.16). */
-export function SituationTable({ hands, hero }: { hands: Hand[]; hero: string }) {
+/**
+ * Riquadro del Riepilogo: risultato dell'hero per situazione preflop e posizione, dal peggiore (SPEC §6.16).
+ * `links` falso: il numero di mani è testo, senza link alla lista Mani.
+ */
+export function SituationTable({ hands, hero, links = true }: { hands: Hand[]; hero: string; links?: boolean }) {
   const rows = useMemo(() => resultsBySituation(hands, hero), [hands, hero]);
   if (rows.length === 0) return <p className="muted">Nessuna mano con un'azione preflop dell'hero.</p>;
   return (
@@ -39,9 +42,13 @@ export function SituationTable({ hands, hero }: { hands: Hand[]; hero: string })
                     <Term tip={POSITION_GLOSSARY[r.position]}>{r.position}</Term>
                   </td>
                   <td className="num">
-                    <a href={href.hands(q)} aria-label={`${handsText(r.hands)}, ${label.toLowerCase()} da ${r.position}`}>
-                      {r.hands}
-                    </a>
+                    {links ? (
+                      <a href={href.hands(q)} aria-label={`${handsText(r.hands)}, ${label.toLowerCase()} da ${r.position}`}>
+                        {r.hands}
+                      </a>
+                    ) : (
+                      r.hands
+                    )}
                     {r.hands < FEW_CASES && <div className="muted small">solo {handsText(r.hands)}</div>}
                   </td>
                   <td className={`num ${signClass(r.netBb)}`}>{formatBb(r.netBb)}</td>

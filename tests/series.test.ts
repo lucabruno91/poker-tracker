@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildResultSeries, sessionAtRange, sessionRangeAt, summarizeRange } from "../src/stats/series";
+import { buildResultSeries, scopeSessions, sessionAtRange, sessionRangeAt, summarizeRange } from "../src/stats/series";
 import { indexAt } from "../src/ui/CumulativeChart";
 import { buildSessions } from "../src/stats/sessions";
 import { handsOf } from "./helpers";
@@ -74,6 +74,26 @@ describe("selezione nel grafico", () => {
     expect(r.totalBb).toBeCloseTo(r.showdownBb + r.nonShowdownBb, 10);
     // Intervalli consecutivi si sommano.
     expect(summarizeRange(s, 0, 1).totalBb + summarizeRange(s, 2, 5).totalBb).toBeCloseTo(all.totalBb, 10);
+  });
+
+  it("scopeSessions: sessioni intere invariate, quelle tagliate ricostruite con le mani del tratto", () => {
+    const scoped = (a: number, b: number) => scopeSessions(sessions, s, a, b, byId, "HeroPlayer");
+    // Tutto il grafico: le stesse sessioni, non copie.
+    expect(scoped(0, 5)).toEqual(sessions);
+    expect(scoped(0, 5)[0]).toBe(sessions[0]);
+    // Esattamente la seconda sessione.
+    expect(scoped(2, 3)).toEqual([sessions[1]]);
+    // Da metà della prima a metà della seconda: due sessioni ridotte a una mano ciascuna.
+    const cut = scoped(1, 2);
+    expect(cut.map((x) => x.id)).toEqual([sessions[0]?.id, sessions[1]?.id]);
+    expect(cut.map((x) => x.handIds)).toEqual([[s.handIds[1]], [s.handIds[2]]]);
+    expect(cut.map((x) => x.hero.hands)).toEqual([1, 1]);
+    expect(cut.every((x) => x.rebuys === 0)).toBe(true);
+    // Il risultato delle sessioni ridotte è quello del tratto.
+    const bbOf = (x: (typeof cut)[number]) => x.net / (byId.get(x.handIds[0] ?? "")?.bb ?? 1);
+    expect(cut.reduce((t, x) => t + bbOf(x), 0)).toBeCloseTo(summarizeRange(s, 1, 2).totalBb, 10);
+    // Fuori dalla serie: nessuna sessione.
+    expect(scoped(6, 9)).toEqual([]);
   });
 
   it("indexAt converte la posizione del puntatore nell'indice della mano", () => {

@@ -11,6 +11,8 @@ export interface AllInEvState {
   spots: AllInSpot[];
   /** All-in prima del river con più di due giocatori (esclusi). */
   multiway: number;
+  /** Hand ID degli all-in a più giocatori. */
+  multiwayIds: string[];
   /** Spot con equity già calcolata. */
   computed: number;
   done: boolean;
@@ -23,17 +25,17 @@ export interface AllInEvState {
 
 /** Calcola l'all-in EV delle mani dell'hero in un Web Worker. */
 export function useAllInEv(hands: Hand[], hero: string | null): AllInEvState {
-  const { spots, multiway } = useMemo(() => {
+  const { spots, multiwayIds } = useMemo(() => {
     const spots: AllInSpot[] = [];
-    let multiway = 0;
+    const multiwayIds: string[] = [];
     if (hero) {
       for (const h of hands) {
         const k = classifyAllIn(h, hero);
         if (k.kind === "spot") spots.push(k.spot);
-        else if (k.kind === "multiway") multiway++;
+        else if (k.kind === "multiway") multiwayIds.push(h.id);
       }
     }
-    return { spots, multiway };
+    return { spots, multiwayIds };
   }, [hands, hero]);
 
   const [, setTick] = useState(0);
@@ -75,5 +77,31 @@ export function useAllInEv(hands: Hand[], hero: string | null): AllInEvState {
     }
   }
 
-  return { spots, multiway, computed, done, expected, actualBb, expectedBb };
+  return { spots, multiway: multiwayIds.length, multiwayIds, computed, done, expected, actualBb, expectedBb };
+}
+
+/**
+ * Lo stesso stato limitato alle mani `ids` (selezione applicata al Riepilogo):
+ * le equity sono quelle già calcolate per tutte le mani, senza un altro worker.
+ */
+export function restrictAllIn(state: AllInEvState, ids: Set<string>, handsById: Map<string, Hand>, hero: string | null): AllInEvState {
+  const spots = state.spots.filter((s) => ids.has(s.handId));
+  const multiwayIds = state.multiwayIds.filter((id) => ids.has(id));
+  const computed = spots.filter((s) => cache.has(s.handId)).length;
+  const done = computed === spots.length;
+  let expected: Map<string, number> | undefined;
+  let actualBb = 0;
+  let expectedBb = 0;
+  if (done && hero && state.expected) {
+    expected = new Map();
+    for (const s of spots) {
+      const h = handsById.get(s.handId);
+      const ev = state.expected.get(s.handId);
+      if (!h || ev === undefined) continue;
+      expected.set(h.id, ev);
+      actualBb += (h.net[hero] ?? 0) / h.bb;
+      expectedBb += ev / h.bb;
+    }
+  }
+  return { spots, multiway: multiwayIds.length, multiwayIds, computed, done: spots.length === 0 || (done && expected !== undefined), expected, actualBb, expectedBb };
 }

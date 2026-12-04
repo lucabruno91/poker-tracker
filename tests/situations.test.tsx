@@ -65,6 +65,13 @@ describe("riquadro «Dove vinci e dove perdi»", () => {
     expect(link.getAttribute("href")).toBe("#/mani?pos=BB&situazione=rilancio");
   });
 
+  it("senza link alla lista Mani quando la selezione del grafico è applicata", () => {
+    render(<SituationTable hands={[unopened(10), vsRaise(-100)]} hero={HERO} links={false} />);
+    const table = screen.getByRole("table", { name: "Risultato per situazione preflop" });
+    expect(within(table).queryAllByRole("link")).toEqual([]);
+    expect(within(within(table).getAllByRole("row")[1]!).getAllByRole("cell")[2]?.textContent).toBe("1solo 1 mano");
+  });
+
   it("senza mani", () => {
     render(<SituationTable hands={[]} hero={HERO} />);
     expect(screen.getByText(/Nessuna mano/)).toBeTruthy();

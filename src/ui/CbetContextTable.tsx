@@ -25,8 +25,11 @@ function PctCell({ r }: { r: Ratio }) {
   );
 }
 
-/** Riquadro del Riepilogo «C-bet per tipo di piatto» (SPEC §6.20). */
-export function CbetContextTable({ hands, hero }: { hands: Hand[]; hero: string }) {
+/**
+ * Riquadro del Riepilogo «C-bet per tipo di piatto» (SPEC §6.20).
+ * `links` falso: i flop visti sono testo, senza link alla lista Mani.
+ */
+export function CbetContextTable({ hands, hero, links = true }: { hands: Hand[]; hero: string; links?: boolean }) {
   const rows = useMemo(() => cbetByContext(hands, hero), [hands, hero]);
   const flagged = oopCbetNotLower(rows, FEW_CASES);
   if (rows.every((r) => r.counters.flops === 0)) return <p className="muted">Nessun flop visto in un piatto rilanciato.</p>;
@@ -63,7 +66,7 @@ export function CbetContextTable({ hands, hero }: { hands: Hand[]; hero: string 
                   <td>{POT_TYPE_LABEL[pot]}</td>
                   <td>{FLOP_POSITION_LABEL[position]}</td>
                   <td className="num">
-                    {c.flops > 0 ? <a href={href.hands(q)} aria-label={`${c.flops} flop visti, ${what}`}>{c.flops}</a> : 0}
+                    {c.flops > 0 && links ? <a href={href.hands(q)} aria-label={`${c.flops} flop visti, ${what}`}>{c.flops}</a> : c.flops}
                   </td>
                   <td className={`num ${warn ? "neg" : ""}`}>
                     {formatPct(ratio(c.cbet, c.cbetOpp))}

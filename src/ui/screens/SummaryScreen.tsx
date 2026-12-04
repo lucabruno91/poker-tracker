@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addInto, emptyCounters } from "../../stats/aggregate";
-import { buildResultSeries, sessionAtRange, summarizeRange, type ResultSeries } from "../../stats/series";
+import { buildResultSeries, scopeSessions, sessionAtRange, summarizeRange, type ResultSeries } from "../../stats/series";
 import { CumulativeChart, type ChartRange } from "../CumulativeChart";
 import { HandList, PAGE_SIZE, Pager } from "../HandList";
 import { useDismiss } from "../useDismiss";
@@ -8,7 +8,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { Kpi, signClass, StatsGrid } from "../components";
 import { formatBb, formatDate, formatEuro, formatSigned } from "../format";
 import { href, replaceQuery } from "../router";
-import { filterSignature, parseSelection, selectionQuery } from "../selectionUrl";
+import { filterSignature, parseApplied, parseSelection, selectionQuery } from "../selectionUrl";
 import { db, labelFor, useFilter, useHandNotes, usePlayers, type AppData } from "../data";
 import { ClaudeExportBox } from "../ClaudeExportBox";
 import { buildGroupExport } from "../../export/claudeExport";
@@ -24,7 +24,7 @@ import { CbetContextTable } from "../CbetContextTable";
 import { heroRake } from "../../stats/rake";
 import { StartingHandsGrid } from "../StartingHandsGrid";
 import type { Hand, HandNote, Label, Session } from "../../types";
-import { useAllInEv, type AllInEvState } from "../useAllInEv";
+import { restrictAllIn, useAllInEv, type AllInEvState } from "../useAllInEv";
 import { TERM_GLOSSARY } from "../glossary";
 import { Term } from "../Term";
 
@@ -56,6 +56,19 @@ function AllInSummary({ state }: { state: AllInEvState }) {
 
 const CHART_HIDDEN_KEY = "chartHidden";
 
+/** Mani dell'hero delle sessioni, nell'ordine delle sessioni. */
+function heroHandsOf(sessions: Session[], handsById: Map<string, Hand>, hero: string | null): Hand[] {
+  const out: Hand[] = [];
+  if (!hero) return out;
+  for (const s of sessions) {
+    for (const id of s.handIds) {
+      const h = handsById.get(id);
+      if (h && h.players.some((p) => p.name === hero)) out.push(h);
+    }
+  }
+  return out;
+}
+
 /** Linee nascoste salvate (JSON di etichette); valori non validi → nessuna. */
 export function parseHiddenLines(value: unknown): string[] {
   if (typeof value !== "string") return [];
@@ -75,10 +88,13 @@ function SelectionPanel(props: {
   handsById: Map<string, Hand>;
   hero: string | null;
   onClear: () => void;
+  /** Selezione applicata a tutto il Riepilogo, e come cambiarlo. */
+  applied: boolean;
+  onApply: (applied: boolean) => void;
   labelOf: (name: string) => Label | null;
   notes: Map<string, HandNote>;
 }) {
-  const { series, range, sessions, handsById, hero, onClear, labelOf, notes } = props;
+  const { series, range, sessions, handsById, hero, onClear, applied, onApply, labelOf, notes } = props;
   const [page, setPage] = useState(1);
   const sum = useMemo(() => summarizeRange(series, range[0], range[1]), [series, range]);
   const hands = useMemo(
@@ -108,6 +124,9 @@ function SelectionPanel(props: {
         </p>
         <span className="spacer" />
         {session && <a href={href.session(session.id)}>Apri la sessione</a>}
+        <button type="button" aria-pressed={applied} onClick={() => onApply(!applied)}>
+          {applied ? "Togli dal riepilogo" : "Applica al riepilogo"}
+        </button>
         <button type="button" onClick={onClear}>
           Azzera selezione
         </button>
@@ -137,26 +156,58 @@ function SelectionPanel(props: {
 export function SummaryScreen({ data, query = "" }: { data: AppData; query?: string }) {
   const filterState = useFilter(data);
   const { handsById, hero } = data;
-  const { sessions } = filterState;
+  // Sessioni del filtro: il grafico e l'all-in EV restano sempre su queste.
+  const filtered = filterState.sessions;
+  const filteredHeroHands = useMemo(() => heroHandsOf(filtered, handsById, hero), [filtered, handsById, hero]);
+  const allInAll = useAllInEv(filteredHeroHands, hero);
+  const series = useMemo(
+    () => buildResultSeries(filtered, handsById, hero, allInAll.expected),
+    [filtered, handsById, hero, allInAll.expected],
+  );
+
+  // La selezione del grafico sta nell'URL (`#/?sel=…&f=…`): sopravvive
+  // all'apertura di una mano e al ritorno con «Indietro». Se il filtro è
+  // cambiato rispetto a quando è stata fatta, viene ignorata. Con `applica=1`
+  // limita tutto il Riepilogo tranne il grafico.
+  const signature = filterSignature(filterState.filter, filterState.today);
+  const count = series.total.length;
+  const selection = useMemo(() => parseSelection(query, signature, count), [query, signature, count]);
+  const applied = selection !== null && parseApplied(query);
+  const setSelection = (range: ChartRange | null, apply = applied) =>
+    replaceQuery("#/", selectionQuery(range, signature, apply && range !== null));
+  // Un clic fuori dal grafico e dal pannello, o Esc, toglie la selezione;
+  // non quando è applicata al Riepilogo, che resta finché non la si toglie.
+  const selectionArea = useRef<HTMLDivElement>(null);
+  useDismiss(selectionArea, selection !== null && !applied, () => setSelection(null));
+
+  const scope = useMemo(() => (applied && selection ? summarizeRange(series, selection[0], selection[1]) : null), [applied, selection, series]);
+  const sessions = useMemo(
+    () => (scope && hero ? scopeSessions(filtered, series, scope.from, scope.to, handsById, hero) : filtered),
+    [scope, filtered, series, handsById, hero],
+  );
 
   const { counters, net, rebuys, heroHands } = useMemo(() => {
     const counters = emptyCounters();
-    const heroHands: Hand[] = [];
     let net = 0;
     let rebuys = 0;
     for (const s of sessions) {
       addInto(counters, s.hero);
       net += s.net;
       rebuys += s.rebuys;
-      for (const id of s.handIds) {
-        const h = handsById.get(id);
-        if (h && hero && h.players.some((p) => p.name === hero)) heroHands.push(h);
-      }
     }
-    return { counters, net, rebuys, heroHands };
+    return { counters, net, rebuys, heroHands: heroHandsOf(sessions, handsById, hero) };
   }, [sessions, handsById, hero]);
 
-  const allIn = useAllInEv(heroHands, hero);
+  const allIn = useMemo(
+    () => (scope ? restrictAllIn(allInAll, new Set(scope.handIds), handsById, hero) : allInAll),
+    [scope, allInAll, handsById, hero],
+  );
+  // Cumulato dell'ambito, da zero: tutta la serie o solo il tratto applicato.
+  const cumulative = useMemo(() => {
+    if (!scope) return series.total;
+    const base = scope.from > 0 ? (series.total[scope.from - 1] ?? 0) : 0;
+    return series.total.slice(scope.from, scope.to + 1).map((v) => v - base);
+  }, [scope, series]);
   const rake = useMemo(() => (hero ? heroRake(heroHands, hero) : null), [heroHands, hero]);
   const players = usePlayers(data.hands);
   const notes = useHandNotes();
@@ -177,23 +228,14 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
     const next = hiddenLines.includes(label) ? hiddenLines.filter((l) => l !== label) : [...hiddenLines, label];
     void db.settings.put({ key: CHART_HIDDEN_KEY, value: JSON.stringify(next) });
   };
-  const series = useMemo(
-    () => buildResultSeries(sessions, handsById, hero, allIn.expected),
-    [sessions, handsById, hero, allIn.expected],
-  );
-
-  // La selezione del grafico sta nell'URL (`#/?sel=…&f=…`): sopravvive
-  // all'apertura di una mano e al ritorno con «Indietro». Se il filtro è
-  // cambiato rispetto a quando è stata fatta, viene ignorata.
-  const signature = filterSignature(filterState.filter, filterState.today);
-  const count = series.total.length;
-  const selection = useMemo(() => parseSelection(query, signature, count), [query, signature, count]);
-  const setSelection = (range: ChartRange | null) => replaceQuery("#/", selectionQuery(range, signature));
-  // Un clic fuori dal grafico e dal pannello, o Esc, toglie la selezione.
-  const selectionArea = useRef<HTMLDivElement>(null);
-  useDismiss(selectionArea, selection !== null, () => setSelection(null));
-
-  const totalBb = series.total[series.total.length - 1] ?? 0;
+  const totalBb = cumulative[cumulative.length - 1] ?? 0;
+  const scopedSession = scope ? sessionAtRange(series, scope.from, scope.to) : null;
+  const scopeLabel = scope
+    ? (() => {
+        const sess = scopedSession ? filtered.find((x) => x.id === scopedSession) : undefined;
+        return sess ? `${sess.table} · ${formatDate(sess.date)}` : `mani ${scope.from + 1}–${scope.to + 1}`;
+      })()
+    : "";
 
   if (data.sessions.length === 0) {
     return (
@@ -214,7 +256,24 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
       <h1>Riepilogo</h1>
       <p className="muted small">Hero: {hero ?? "—"}</p>
       <FilterBar data={data} state={filterState} />
-      {sessions.length === 0 ? (
+      {scope && (
+        <div className="card scope-bar" role="status">
+          <div className="row">
+            <span>
+              <strong>Riepilogo limitato a:</strong> {scopeLabel} ({scope.count} {scope.count === 1 ? "mano" : "mani"})
+            </span>
+            <span className="spacer" />
+            <button type="button" onClick={() => setSelection(selection, false)} aria-label="Togli la limitazione del riepilogo">
+              ✕ Togli
+            </button>
+          </div>
+          <p className="small muted" style={{ margin: "0.5rem 0 0" }}>
+            Il grafico resta sul filtro e mostra il tratto evidenziato. I numeri dei riquadri non aprono la lista Mani, che
+            non conosce il tratto.
+          </p>
+        </div>
+      )}
+      {filtered.length === 0 ? (
         <p className="muted">Nessuna sessione corrisponde al filtro.</p>
       ) : (
         <>
@@ -255,10 +314,12 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
                 <SelectionPanel
                   series={series}
                   range={selection}
-                  sessions={sessions}
+                  sessions={filtered}
                   handsById={handsById}
                   hero={hero}
                   onClear={() => setSelection(null)}
+                  applied={applied}
+                  onApply={(a) => setSelection(selection, a)}
                   labelOf={labelOf}
                   notes={notes}
                 />
@@ -274,7 +335,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
 
           <section className="card">
             <h2 style={{ marginTop: 0 }}>Quanto è affidabile il bb/100</h2>
-            <WinrateConfidenceBox cumulative={series.total} />
+            <WinrateConfidenceBox cumulative={cumulative} />
           </section>
 
           {rake && (
@@ -294,14 +355,14 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
           {hero && (
             <section className="card">
               <h2 style={{ marginTop: 0 }}>Dove vinci e dove perdi</h2>
-              <SituationTable hands={heroHands} hero={hero} />
+              <SituationTable hands={heroHands} hero={hero} links={!scope} />
             </section>
           )}
 
           {hero && (
             <section className="card">
               <h2 style={{ marginTop: 0 }}>C-bet per tipo di piatto</h2>
-              <CbetContextTable hands={heroHands} hero={hero} />
+              <CbetContextTable hands={heroHands} hero={hero} links={!scope} />
             </section>
           )}
 
@@ -315,7 +376,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
           {hero && (
             <section className="card">
               <h2 style={{ marginTop: 0 }}>Preflop contro il solver</h2>
-              <PreflopSolverTable hands={heroHands} hero={hero} />
+              <PreflopSolverTable hands={heroHands} hero={hero} links={!scope} />
               <p className="small muted">
                 Le tue decisioni negli spot con una tabella da solver (schermata Preflop): apertura, BB contro il limp del SB,
                 contro un solo rilancio senza call prima di te, SB contro la 3-bet del BB. «In linea»: la tabella gioca

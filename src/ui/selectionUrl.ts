@@ -16,12 +16,21 @@ export function filterSignature(filter: Filter, today: string): string {
   return `${from ?? ""}~${to ?? ""}~${filter.stake ?? ""}`;
 }
 
-/** Query dell'URL per una selezione (vuota senza selezione). */
-export function selectionQuery(range: ChartRange | null, signature: string): string {
+/**
+ * Query dell'URL per una selezione (vuota senza selezione). `applied`: la
+ * selezione limita tutto il Riepilogo («Applica al riepilogo», `applica=1`).
+ */
+export function selectionQuery(range: ChartRange | null, signature: string, applied = false): string {
   if (!range) return "";
   const p = new URLSearchParams({ sel: `${range[0] + 1}-${range[1] + 1}` });
   if (signature) p.set("f", signature); // senza filtro l'impronta è vuota e non serve
+  if (applied) p.set("applica", "1");
   return p.toString();
+}
+
+/** Se la selezione nell'URL è applicata a tutto il Riepilogo (vale solo con una selezione valida). */
+export function parseApplied(query: string): boolean {
+  return new URLSearchParams(query).get("applica") === "1";
 }
 
 /**
