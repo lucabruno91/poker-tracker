@@ -11,10 +11,8 @@ import {
   type DecisionSummaryRow,
 } from "../stats/preflopDecisions";
 import type { Hand } from "../types";
-import { POSITION_GLOSSARY } from "./glossary";
 import { formatDate } from "./format";
 import { href } from "./router";
-import { Term } from "./Term";
 import { spotTheory } from "../theory/statLinks";
 import { TheoryLinks } from "./TheoryLinks";
 
@@ -66,9 +64,7 @@ export function PreflopSolverTable({ hands, hero, links = true }: { hands: Hand[
           {rows.map((r) => (
             <tr key={`${r.kind}|${r.position}`}>
               <td>{SPOT_KIND_LABEL[r.kind]}</td>
-              <td>
-                <Term tip={POSITION_GLOSSARY[r.position]}>{r.position}</Term>
-              </td>
+              <td>{r.position}</td>
               <td className="num">
                 <CountLink links={links} n={r.hands} row={r} preflop="solver" label="Decisioni" />
               </td>

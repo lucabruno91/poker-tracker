@@ -553,7 +553,7 @@ Schermate:
 
 Accessibilità: tutti i controlli raggiungibili da tastiera, `aria-label` sugli elementi solo icona, contrasto sufficiente su entrambi i temi.
 
-Acronimi (VPIP, PFR, 3-bet, steal, fold contro steal, C-bet, C-bet al turn, fold e raise contro c-bet, WTSD, W$SD, AF, bb, bb/100, all-in EV, posizioni, s/o) con tooltip esplicativo: si apre al passaggio del mouse e al focus da tastiera, si chiude con Esc ed è letto dai lettori di schermo. Le spiegazioni stanno in un unico glossario (`src/ui/glossary.ts`), coerente con le definizioni della sezione 6. Eccezione: le righe della tabella delle mani (Riepilogo e lista Mani) non hanno tooltip, perché scorrendo veloce resterebbero aperti; la posizione lì è testo semplice.
+Acronimi (VPIP, PFR, 3-bet, steal, fold contro steal, C-bet, C-bet al turn, fold e raise contro c-bet, WTSD, W$SD, AF, bb, bb/100, all-in EV, posizioni, s/o) con tooltip esplicativo: si apre al passaggio del mouse e al focus da tastiera, si chiude con Esc ed è letto dai lettori di schermo. Le spiegazioni stanno in un unico glossario (`src/ui/glossary.ts`), coerente con le definizioni della sezione 6. Eccezione: le righe della tabella delle mani (Riepilogo e lista Mani) e del riquadro «Preflop contro il solver» non hanno tooltip, perché scorrendo veloce resterebbero aperti; la posizione lì è testo semplice.
 
 ## 9. Esportazione per Claude
 
