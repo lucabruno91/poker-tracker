@@ -65,3 +65,13 @@ describe("tabella «Per settimana»", () => {
     expect(screen.queryByRole("table", { name: "Decisioni preflop per settimana" })).toBeNull();
   });
 });
+
+describe("riquadro «Preflop contro il solver» — posizione", () => {
+  it("la posizione è testo semplice, senza tooltip", () => {
+    render(<PreflopSolverTable hands={[openHJ("Kh 4h")]} hero={HERO} />);
+    const row = screen.getByRole("row", { name: /Apertura HJ/ });
+    const cell = within(row).getAllByRole("cell")[1]!;
+    expect(cell.textContent).toBe("HJ");
+    expect(cell.children).toHaveLength(0);
+  });
+});
