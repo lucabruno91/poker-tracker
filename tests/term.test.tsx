@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { POSITION_GLOSSARY, STAT_GLOSSARY, TERM_GLOSSARY } from "../src/ui/glossary";
+import { STAT_GLOSSARY, TERM_GLOSSARY } from "../src/ui/glossary";
 import { STAT_REFERENCES } from "../src/stats/reference";
-import { POSITION_ORDER } from "../src/stats/byPosition";
 import { Term } from "../src/ui/Term";
 
 afterEach(cleanup);
 
 describe("glossario", () => {
-  it("ogni statistica e ogni posizione ha una spiegazione", () => {
+  it("ogni statistica e ogni termine ha una spiegazione", () => {
     for (const key of Object.keys(STAT_REFERENCES)) {
       expect(STAT_GLOSSARY[key as keyof typeof STAT_GLOSSARY]?.length, key).toBeGreaterThan(20);
     }
-    for (const p of POSITION_ORDER) expect(POSITION_GLOSSARY[p].length, p).toBeGreaterThan(10);
     for (const [k, v] of Object.entries(TERM_GLOSSARY)) expect(v.length, k).toBeGreaterThan(20);
   });
 });

@@ -5,7 +5,7 @@ import { FEW_CASES } from "../stats/reference";
 import type { Hand } from "../types";
 import { signClass } from "./components";
 import { formatBb, formatPct, formatSigned } from "./format";
-import { POSITION_GLOSSARY, STAT_GLOSSARY, TERM_GLOSSARY } from "./glossary";
+import { STAT_GLOSSARY, TERM_GLOSSARY } from "./glossary";
 import { Term } from "./Term";
 
 /** Statistiche e risultato di un giocatore (hero o avversario) per posizione. */
@@ -43,9 +43,7 @@ export function PositionTable({ hands, player }: { hands: Hand[]; player: string
             const per100 = counters.hands > 0 ? (100 * netBb) / counters.hands : null;
             return (
               <tr key={position}>
-                <td>
-                  <Term tip={POSITION_GLOSSARY[position]}>{position}</Term>
-                </td>
+                <td>{position}</td>
                 <td className="num">
                   {counters.hands}
                   {counters.hands < FEW_CASES && <span className="muted small"> (poche)</span>}
