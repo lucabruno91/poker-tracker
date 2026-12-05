@@ -30,8 +30,24 @@ describe("buildResultSeries", () => {
     expect(s.nonShowdown.at(-1)).toBeCloseTo(9 - 1 + 1 + 0.5, 10);
   });
 
+  it("inizi di giornata: la prima sessione di ogni giorno", () => {
+    // Atteso: una voce a ogni cambio di data tra sessioni consecutive.
+    const expected: { index: number; date: string }[] = [];
+    sessions.forEach((x, i) => {
+      if (expected.at(-1)?.date !== x.date) expected.push({ index: s.sessionStarts[i] ?? 0, date: x.date });
+    });
+    expect(s.dayStarts).toEqual(expected);
+    expect(s.dayStarts[0]).toEqual({ index: 0, date: sessions[0]?.date });
+    // Più sessioni nello stesso giorno: una sola data, all'inizio della prima.
+    const sameDay = sessions.map((x) => ({ ...x, date: "2026-11-24" }));
+    expect(buildResultSeries(sameDay, byId, "HeroPlayer").dayStarts).toEqual([{ index: 0, date: "2026-11-24" }]);
+    // Una sessione senza mani dell'hero non apre il giorno: la data va alla successiva.
+    const empty = { ...sessions[0]!, id: "vuota", date: "2026-11-01", handIds: [] };
+    expect(buildResultSeries([empty, ...sameDay], byId, "HeroPlayer").dayStarts).toEqual([{ index: 0, date: "2026-11-24" }]);
+  });
+
   it("senza hero le serie sono vuote", () => {
-    expect(buildResultSeries(sessions, byId, null)).toEqual({ total: [], showdown: [], nonShowdown: [], sessionStarts: [], sessionIds: [], handIds: [], allInEv: [] });
+    expect(buildResultSeries(sessions, byId, null)).toEqual({ total: [], showdown: [], nonShowdown: [], sessionStarts: [], sessionIds: [], dayStarts: [], handIds: [], allInEv: [] });
   });
 });
 

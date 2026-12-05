@@ -32,6 +32,39 @@ export const SESSION_TIP = {
     "Non c'è una sessione successiva nel grafico. Se è attivo un filtro di periodo o di stake, le sessioni fuori dal filtro non sono incluse.",
 } as const;
 
+/** Data sull'asse x: inizio della prima sessione di un giorno. */
+export interface DateMark {
+  index: number;
+  /** "YYYY-MM-DD". */
+  date: string;
+}
+
+/** Distanza minima (unità del viewBox) tra due date sull'asse x. */
+const DATE_GAP = 44;
+/** Spazio a destra lasciato all'indicazione «N mani». */
+const COUNT_LABEL_W = 72;
+
+/** Data breve per l'asse: «24/11». */
+export const shortDate = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
+/**
+ * Date da scrivere sotto l'asse, con le loro ascisse nel viewBox: si salta
+ * una data troppo vicina all'ultima scritta o all'indicazione «N mani» a
+ * destra. Le tacche restano per tutte. Funzione pura.
+ */
+export function dateLabels(marks: DateMark[], count: number): { index: number; x: number; text: string }[] {
+  const out: { index: number; x: number; text: string }[] = [];
+  if (count === 0) return out;
+  for (const m of marks) {
+    const x = PAD.left + (INNER_W * m.index) / count;
+    const last = out.at(-1);
+    if (last && x - last.x < DATE_GAP) continue;
+    if (x > W - PAD.right - COUNT_LABEL_W) continue;
+    out.push({ index: m.index, x, text: shortDate(m.date) });
+  }
+  return out;
+}
+
 /** Spostamento minimo (in pixel dello schermo) perché un gesto sia un trascinamento. */
 const DRAG_PX = 5;
 
@@ -83,6 +116,8 @@ export function targetSession(ranges: ChartRange[], selection: ChartRange | null
 interface Props {
   lines: ChartLine[];
   sessionStarts: number[];
+  /** Inizi di giornata da segnare sull'asse x (facoltativo). */
+  dateMarks?: DateMark[];
   /** Selezione corrente; con `onSelect` il grafico diventa interattivo. */
   selection?: ChartRange | null;
   onSelect?: (range: ChartRange | null) => void;
@@ -92,7 +127,7 @@ interface Props {
 }
 
 /** Grafico dei risultati cumulati in bb (una o più linee), SVG scritto a mano. */
-export function CumulativeChart({ lines, sessionStarts, selection = null, onSelect, hidden = [], onToggleLine }: Props) {
+export function CumulativeChart({ lines, sessionStarts, dateMarks = [], selection = null, onSelect, hidden = [], onToggleLine }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   // Il punto di partenza sta in un ref: gli eventi del puntatore possono arrivare
   // prima che React ridisegni, e uno stato letto dalla closure sarebbe vecchio.
@@ -224,10 +259,20 @@ export function CumulativeChart({ lines, sessionStarts, selection = null, onSele
             <rect className="sel" x={x(shown[0])} y={PAD.top} width={Math.max(1, x(shown[1] + 1) - x(shown[0]))} height={innerH} />
           </g>
         )}
+        <g className="dates">
+          {dateMarks.map((m) => (
+            <line key={m.index} className="date-tick" x1={x(m.index)} x2={x(m.index)} y1={H - PAD.bottom} y2={H - PAD.bottom + 5} />
+          ))}
+          {dateLabels(dateMarks, count).map((d) => (
+            <text key={d.index} x={d.x} y={H - 8} textAnchor={d.index === 0 ? "start" : "middle"}>
+              {d.text}
+            </text>
+          ))}
+        </g>
         <text x={W - PAD.right} y={H - 8} textAnchor="end">
           {count} mani
         </text>
-        <text x={PAD.left} y={H - 8}>
+        <text x={PAD.left - 8} y={H - 8} textAnchor="end">
           bb
         </text>
       </svg>

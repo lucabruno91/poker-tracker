@@ -371,6 +371,7 @@ button.cal-day { font: inherit; font-size: 0.8rem; color: var(--paper); cursor: 
 .chart .axis { stroke: var(--ink-line); }
 .chart .zero { stroke: var(--muted); stroke-dasharray: 3 3; }
 .chart .sep { stroke: var(--ink-line); stroke-dasharray: 2 4; }
+.chart .date-tick { stroke: var(--muted-text); }
 .chart .line { fill: none; stroke: var(--gold); stroke-width: 2; }
 .chart .line.line-sd { stroke: var(--blue); stroke-width: 1.5; }
 .chart .line.line-nsd { stroke: var(--red-text); stroke-width: 1.5; }

@@ -12,6 +12,11 @@ export interface ResultSeries {
   sessionStarts: number[];
   /** ID della sessione per ogni voce di `sessionStarts`. */
   sessionIds: string[];
+  /**
+   * Inizio della prima sessione di ogni giorno (con mani dell'hero): indice
+   * della serie e data "YYYY-MM-DD", in ordine.
+   */
+  dayStarts: { index: number; date: string }[];
   /** ID della mano a ogni indice, nello stesso ordine di `total`. */
   handIds: string[];
   /**
@@ -34,14 +39,15 @@ export function buildResultSeries(
   expected?: Map<string, number>,
 ): ResultSeries {
   const out: ResultSeries = {
-    total: [], showdown: [], nonShowdown: [], sessionStarts: [], sessionIds: [], handIds: [], allInEv: [],
+    total: [], showdown: [], nonShowdown: [], sessionStarts: [], sessionIds: [], dayStarts: [], handIds: [], allInEv: [],
   };
   if (!hero) return out;
   let sd = 0;
   let nsd = 0;
   let ev = 0;
   for (const s of sessions) {
-    out.sessionStarts.push(out.total.length);
+    const start = out.total.length;
+    out.sessionStarts.push(start);
     out.sessionIds.push(s.id);
     for (const id of [...s.handIds].sort(compareHandIds)) {
       const h = handsById.get(id);
@@ -57,6 +63,10 @@ export function buildResultSeries(
         ev += (expected.get(h.id) ?? h.net[hero] ?? 0) / h.bb;
         out.allInEv.push(ev);
       }
+    }
+    // Primo giorno o giorno nuovo, contando solo le sessioni con mani dell'hero.
+    if (out.total.length > start && out.dayStarts.at(-1)?.date !== s.date) {
+      out.dayStarts.push({ index: start, date: s.date });
     }
   }
   return out;

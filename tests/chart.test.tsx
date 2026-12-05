@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { CumulativeChart, sessionRanges, targetSession, type ChartRange } from "../src/ui/CumulativeChart";
+import { CumulativeChart, dateLabels, sessionRanges, shortDate, targetSession, type ChartRange } from "../src/ui/CumulativeChart";
 
 afterEach(cleanup);
 
@@ -189,5 +189,27 @@ describe("CumulativeChart — una sola sessione (es. filtro «Oggi»)", () => {
     expect(tip?.textContent).toContain("Non c'è una sessione successiva");
     // Disattivato ma raggiungibile da tastiera, per leggere il motivo.
     expect(nextAfter.hasAttribute("disabled")).toBe(false);
+  });
+});
+
+describe("CumulativeChart — date sull'asse x", () => {
+  it("una tacca per giorno e la data breve sotto l'asse", () => {
+    const { container } = render(
+      <CumulativeChart
+        lines={[{ label: "Totale", points, className: "line-total" }]}
+        sessionStarts={sessionStarts}
+        dateMarks={[{ index: 0, date: "2026-11-24" }, { index: 7, date: "2026-11-26" }]}
+      />,
+    );
+    expect(container.querySelectorAll(".date-tick")).toHaveLength(2);
+    expect([...container.querySelectorAll(".dates text")].map((t) => t.textContent)).toEqual(["24/11", "26/11"]);
+  });
+
+  it("salta le date troppo vicine e quelle sotto «N mani»", () => {
+    // 100 mani su 728 unità: 7,28 unità per mano.
+    const marks = [0, 3, 10, 20, 95].map((index, i) => ({ index, date: `2026-11-${String(10 + i).padStart(2, "0")}` }));
+    expect(dateLabels(marks, 100).map((d) => d.text)).toEqual(["10/11", "12/11", "13/11"]);
+    expect(dateLabels(marks, 0)).toEqual([]);
+    expect(shortDate("2026-01-05")).toBe("05/01");
   });
 });

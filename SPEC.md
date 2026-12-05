@@ -317,6 +317,8 @@ Il grafico cumulato (in bb, mano per mano, sessioni nell'ordine dell'elenco) ha 
 
 A ogni mano: totale = showdown + senza showdown.
 
+Sull'asse x, all'inizio della prima sessione di ogni giorno (contando solo le sessioni con mani dell'hero), una tacca e la data breve («24/11»). Una data troppo vicina all'ultima scritta (meno di 44 unità del viewBox) o all'indicazione «N mani» a destra non si scrive; la tacca resta. L'etichetta «bb» sta sotto i valori dell'asse y.
+
 **Selezione nel grafico.**
 - Un tratto è un intervallo di indici della serie (mani dell'hero nell'ordine del grafico), estremi inclusi.
 - I suoi bb sono la differenza dei cumulati, cioè il valore all'ultimo indice meno quello prima del primo, separatamente per totale, showdown e senza showdown.
