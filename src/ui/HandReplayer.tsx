@@ -3,7 +3,7 @@ import { buildReplay, callEv, type HeroDecision, type SeatState } from "../stats
 import type { Hand } from "../types";
 import { Cards } from "./components";
 import { formatDecimal, formatEuro } from "./format";
-import { POSITION_GLOSSARY, TERM_GLOSSARY } from "./glossary";
+import { TERM_GLOSSARY } from "./glossary";
 import { Term } from "./Term";
 import { useReplayEquity } from "./useReplayEquity";
 
@@ -90,7 +90,7 @@ function Seat({ s, isButton, isActor, showCards }: { s: SeatState; isButton: boo
         )}
       </div>
       <div className="rp-meta">
-        {s.position && <Term tip={POSITION_GLOSSARY[s.position]}>{s.position}</Term>}
+        {s.position && <span>{s.position}</span>}
         <span className="num">{formatEuro(s.stack)}</span>
         {s.allIn && <span className="rp-allin">all-in</span>}
       </div>

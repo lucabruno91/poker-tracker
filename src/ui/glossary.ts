@@ -1,4 +1,3 @@
-import type { Position } from "../types";
 import type { StatKey } from "../stats/reference";
 
 /**
@@ -19,16 +18,6 @@ export const STAT_GLOSSARY: Record<StatKey, string> = {
   wtsd: "Went To ShowDown: percentuale delle mani in cui hai visto il flop e sei arrivato allo showdown.",
   wsd: "Won $ at ShowDown: percentuale degli showdown in cui vinci almeno una parte del piatto.",
   af: "Aggression Factor: (puntate + rilanci) diviso call, dal flop in poi. Sopra 1 sei più aggressivo che passivo.",
-};
-
-export const POSITION_GLOSSARY: Record<Position, string> = {
-  UTG: "Under The Gun: primo a parlare preflop, subito dopo i blind. La posizione più svantaggiata.",
-  HJ: "Hijack: due posti prima del bottone.",
-  CO: "Cutoff: il posto subito prima del bottone.",
-  BTN: "Button (bottone): parla per ultimo dopo il flop, la posizione migliore.",
-  SB: "Small blind: posta mezzo big blind obbligatorio e parla per primo dopo il flop.",
-  BB: "Big blind: posta un big blind obbligatorio; preflop parla per ultimo.",
-  EP: "Early position: posizioni iniziali ai tavoli con più di 6 giocatori.",
 };
 
 export const TERM_GLOSSARY = {

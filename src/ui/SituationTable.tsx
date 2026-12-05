@@ -5,9 +5,7 @@ import { resultsBySituation, SITUATION_LABEL } from "../stats/situations";
 import type { Hand } from "../types";
 import { signClass } from "./components";
 import { formatBb, formatSigned } from "./format";
-import { POSITION_GLOSSARY } from "./glossary";
 import { href } from "./router";
-import { Term } from "./Term";
 
 const handsText = (n: number) => `${n} ${n === 1 ? "mano" : "mani"}`;
 
@@ -38,9 +36,7 @@ export function SituationTable({ hands, hero, links = true }: { hands: Hand[]; h
               return (
                 <tr key={`${r.situation}|${r.position}`}>
                   <td>{label}</td>
-                  <td>
-                    <Term tip={POSITION_GLOSSARY[r.position]}>{r.position}</Term>
-                  </td>
+                  <td>{r.position}</td>
                   <td className="num">
                     {links ? (
                       <a href={href.hands(q)} aria-label={`${handsText(r.hands)}, ${label.toLowerCase()} da ${r.position}`}>
