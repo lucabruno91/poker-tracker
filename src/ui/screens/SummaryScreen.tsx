@@ -305,6 +305,7 @@ export function SummaryScreen({ data, query = "" }: { data: AppData; query?: str
                     : []),
                 ]}
                 sessionStarts={series.sessionStarts}
+                dateMarks={series.dayStarts}
                 selection={selection}
                 onSelect={setSelection}
                 hidden={hiddenLines}
